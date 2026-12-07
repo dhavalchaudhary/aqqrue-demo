@@ -1,0 +1,3798 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Focus · Aqqrue prototype</title>
+
+    <style>
+      :root {
+        --white: #ffffff;
+        --paper: #fafaf9;
+        --paper-2: #efefea;
+        --line: #e5e5e5;
+        --ink: #0a0a0a;
+        --ink-muted: #555555;
+
+        --forest-700: #256147;
+        --forest-800: #1d4f38;
+        --forest-50: #e9f5eb;
+
+        --good-text: #256147;
+        --good-bg: #e9f5eb;
+        --look-text: #8a5a00;
+        --look-bg: #fdf3dc;
+        --problem-text: #b3362f;
+        --problem-bg: #fdecea;
+
+        --font-sans: 'Avenir Next', 'AvenirNext-Regular', Avenir, -apple-system,
+          BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+          sans-serif;
+        --text-xs: 12px;
+        --text-sm: 14px;
+        --text-base: 16px;
+        --radius: 0.375rem;
+        --row-height: 40px;
+        --panel-width: 460px;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: var(--font-sans);
+        font-size: var(--text-sm);
+        line-height: 1.45;
+        color: var(--ink);
+        background: var(--paper);
+      }
+
+      .muted {
+        color: var(--ink-muted);
+      }
+      .small {
+        font-size: var(--text-xs);
+      }
+      .num {
+        font-variant-numeric: tabular-nums;
+      }
+      .hidden {
+        display: none !important;
+      }
+
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        height: 56px;
+        padding: 0 24px;
+        background: var(--white);
+        border-bottom: 1px solid var(--line);
+      }
+      .client-name {
+        font-weight: 600;
+      }
+      .client-name .muted {
+        font-weight: 400;
+        margin-left: 8px;
+      }
+
+      .steps {
+        display: flex;
+        gap: 4px;
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      .steps a {
+        display: block;
+        padding: 6px 14px;
+        border-radius: var(--radius);
+        color: var(--ink-muted);
+        text-decoration: none;
+      }
+      .steps a .step-number {
+        margin-right: 6px;
+      }
+      .steps a[aria-current='page'] {
+        background: var(--forest-50);
+        color: var(--forest-700);
+        font-weight: 600;
+      }
+
+      .bell {
+        justify-self: end;
+        width: 32px;
+        height: 32px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--white);
+        cursor: pointer;
+        font-size: 15px;
+      }
+
+      main {
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: 24px 24px 110px;
+        transition: margin 0.2s ease;
+      }
+      body.panel-open main {
+        margin-left: 24px;
+        margin-right: calc(var(--panel-width) + 24px);
+      }
+
+      .page-header h1 {
+        margin: 0 0 4px;
+        font-size: 22px;
+        font-weight: 600;
+      }
+      .page-header p {
+        margin: 0;
+      }
+
+      .feed-status {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 20px;
+        margin: 16px 0;
+        padding: 10px 14px;
+        background: var(--white);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        font-size: var(--text-xs);
+      }
+
+      .btn-primary {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        height: 36px;
+        padding: 0 16px;
+        border: 0;
+        border-radius: var(--radius);
+        background: var(--forest-700);
+        color: var(--white);
+        font: inherit;
+        font-weight: 600;
+        white-space: nowrap;
+        cursor: pointer;
+        text-decoration: none;
+      }
+      .btn-primary:hover {
+        background: var(--forest-800);
+      }
+      .btn-primary:disabled {
+        background: var(--paper-2);
+        color: var(--ink-muted);
+        cursor: not-allowed;
+      }
+      .btn-primary.full {
+        width: 100%;
+      }
+
+      .btn-link {
+        padding: 0;
+        border: 0;
+        background: none;
+        color: var(--ink);
+        font: inherit;
+        text-decoration: underline dotted;
+        text-underline-offset: 3px;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .btn-link:hover {
+        color: var(--forest-700);
+      }
+
+      a:focus-visible,
+      button:focus-visible,
+      input:focus-visible,
+      select:focus-visible {
+        outline: 2px solid var(--forest-700);
+        outline-offset: 2px;
+      }
+
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: var(--text-xs);
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .pill::before {
+        content: '';
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: currentColor;
+      }
+      .pill.good {
+        background: var(--good-bg);
+        color: var(--good-text);
+      }
+      .pill.look {
+        background: var(--look-bg);
+        color: var(--look-text);
+      }
+      .pill.problem {
+        background: var(--problem-bg);
+        color: var(--problem-text);
+      }
+      .pill.inactive {
+        background: var(--paper-2);
+        color: var(--ink-muted);
+      }
+
+      .tag {
+        display: inline-block;
+        margin-left: 6px;
+        padding: 1px 6px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 600;
+        vertical-align: 1px;
+        white-space: nowrap;
+      }
+      .tag.new {
+        background: var(--look-bg);
+        color: var(--look-text);
+      }
+      .tag.good {
+        background: var(--good-bg);
+        color: var(--good-text);
+      }
+
+      .tabs {
+        display: flex;
+        gap: 4px;
+        border-bottom: 1px solid var(--line);
+      }
+      .tab {
+        padding: 10px 14px;
+        border: 0;
+        border-bottom: 2px solid transparent;
+        background: none;
+        font: inherit;
+        color: var(--ink-muted);
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .tab[aria-selected='true'] {
+        color: var(--ink);
+        font-weight: 600;
+        border-bottom-color: var(--forest-700);
+      }
+      .tab .count {
+        margin-left: 6px;
+        padding: 0 6px;
+        border-radius: 999px;
+        background: var(--paper-2);
+        font-size: var(--text-xs);
+        font-variant-numeric: tabular-nums;
+      }
+      .tab-description {
+        margin: 12px 0;
+      }
+
+      .selection-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 8px;
+        padding: 8px 12px;
+        background: var(--forest-50);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+      }
+
+      .table-box {
+        background: var(--white);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        overflow-x: auto;
+      }
+
+      table {
+        width: 100%;
+        min-width: 880px;
+        border-collapse: collapse;
+        table-layout: fixed;
+      }
+
+      th {
+        height: 34px;
+        padding: 0 12px;
+        text-align: left;
+        font-size: var(--text-xs);
+        font-weight: 600;
+        color: var(--ink-muted);
+        background: var(--paper);
+        border-bottom: 1px solid var(--line);
+      }
+      td {
+        height: var(--row-height);
+        padding: 6px 12px;
+        border-bottom: 1px solid var(--line);
+        vertical-align: middle;
+      }
+      tbody tr:last-child td {
+        border-bottom: 0;
+      }
+
+      tbody tr.transaction {
+        cursor: pointer;
+      }
+      tbody tr.transaction:hover td {
+        background: var(--paper);
+      }
+      tbody tr.transaction.current td {
+        background: var(--forest-50);
+      }
+      tbody tr.transaction.inactive td {
+        background: var(--paper-2);
+        color: var(--ink-muted);
+      }
+
+      .col-check {
+        width: 44px;
+      }
+      .col-date {
+        width: 72px;
+        white-space: nowrap;
+      }
+      .col-account {
+        width: 84px;
+        white-space: nowrap;
+      }
+      .col-amount {
+        width: 120px;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      .col-propose {
+        width: 200px;
+      }
+      .col-status {
+        width: 150px;
+      }
+
+      .reason {
+        display: block;
+        font-size: var(--text-xs);
+        color: var(--ink-muted);
+      }
+      .empty {
+        padding: 28px;
+        text-align: center;
+        color: var(--ink-muted);
+      }
+
+      input[type='checkbox'] {
+        width: 16px;
+        height: 16px;
+        accent-color: var(--forest-700);
+        cursor: pointer;
+      }
+      input[type='checkbox']:disabled {
+        cursor: not-allowed;
+        pointer-events: none;
+      }
+
+      .tooltip {
+        position: relative;
+        display: inline-block;
+        cursor: not-allowed;
+      }
+      .tooltip::after {
+        content: attr(data-tip);
+        position: absolute;
+        left: calc(100% + 8px);
+        top: -4px;
+        z-index: 40;
+        width: max-content;
+        max-width: 240px;
+        padding: 6px 10px;
+        border-radius: var(--radius);
+        background: var(--ink);
+        color: var(--white);
+        font-size: var(--text-xs);
+        font-weight: 400;
+        line-height: 1.4;
+        white-space: normal;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.12s ease;
+      }
+      .tooltip:hover::after {
+        opacity: 1;
+      }
+
+      .proposal-box {
+        margin-top: 20px;
+        padding: 12px 14px;
+        border-radius: var(--radius);
+        background: #f2f9f5;
+        border: 1px solid #d4ead4;
+        color: #0a2e1e;
+      }
+      .proposal-box .section-label {
+        color: var(--forest-700);
+      }
+      .proposal-box .why {
+        margin-top: 4px;
+        font-size: var(--text-xs);
+        color: #1d4f38;
+      }
+
+      .panel {
+        position: fixed;
+        top: 56px;
+        right: 0;
+        bottom: 60px;
+        z-index: 15;
+        display: flex;
+        flex-direction: column;
+        width: var(--panel-width);
+        background: var(--white);
+        border-left: 1px solid var(--line);
+        transform: translateX(100%);
+        transition: transform 0.2s ease;
+      }
+      body.panel-open .panel {
+        transform: translateX(0);
+      }
+
+      .panel-scroll {
+        flex: 1;
+        overflow-y: auto;
+        padding: 20px;
+      }
+
+      .panel-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 12px;
+      }
+      .panel-head h2 {
+        margin: 0;
+        font-size: var(--text-base);
+        font-weight: 600;
+      }
+      .panel-amount {
+        font-size: 24px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        margin-top: 6px;
+      }
+      .close {
+        width: 28px;
+        height: 28px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--white);
+        cursor: pointer;
+        font-size: 16px;
+        line-height: 1;
+      }
+
+      .section {
+        margin-top: 20px;
+      }
+      .section-label {
+        margin: 0 0 8px;
+        font-size: var(--text-xs);
+        font-weight: 600;
+        color: var(--ink-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+
+      .note {
+        margin-top: 12px;
+        padding: 10px 12px;
+        border-radius: var(--radius);
+        font-size: var(--text-xs);
+      }
+      .note.look {
+        background: var(--look-bg);
+        color: var(--look-text);
+      }
+      .note.good {
+        background: var(--good-bg);
+        color: var(--good-text);
+      }
+      .note.problem {
+        background: var(--problem-bg);
+        color: var(--problem-text);
+      }
+      .note.plain {
+        background: var(--paper);
+        color: var(--ink);
+        border: 1px solid var(--line);
+      }
+      .note strong {
+        font-weight: 600;
+      }
+      .note ul {
+        margin: 6px 0 0;
+        padding-left: 18px;
+      }
+
+      .fake-link {
+        text-decoration: underline dotted;
+        text-underline-offset: 2px;
+        cursor: pointer;
+      }
+
+      .line {
+        position: relative;
+        display: grid;
+        grid-template-columns: 1fr 120px 24px;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .line.single {
+        grid-template-columns: 1fr;
+      }
+      .line select,
+      .line input {
+        width: 100%;
+        height: 34px;
+        padding: 0 8px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--white);
+        font: inherit;
+      }
+      .line input {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      .line-amount {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      .line-link-title {
+        display: block;
+      }
+      .line-link-meta {
+        display: block;
+        font-size: var(--text-xs);
+        color: var(--ink-muted);
+      }
+      .remove-line {
+        visibility: hidden;
+        width: 24px;
+        height: 24px;
+        border: 0;
+        background: none;
+        color: var(--ink-muted);
+        cursor: pointer;
+        font-size: 16px;
+      }
+      .line:hover .remove-line,
+      .line:focus-within .remove-line {
+        visibility: visible;
+      }
+      .remove-line:hover {
+        color: var(--problem-text);
+      }
+
+      .line-actions {
+        display: flex;
+        gap: 16px;
+        margin-top: 10px;
+        font-size: var(--text-xs);
+      }
+
+      .total {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 10px;
+        font-size: var(--text-xs);
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+      }
+      .total.good {
+        color: var(--good-text);
+      }
+      .total.look {
+        color: var(--look-text);
+      }
+
+      .candidate {
+        display: grid;
+        grid-template-columns: 20px 1fr auto;
+        gap: 8px;
+        align-items: start;
+        padding: 10px;
+        margin-bottom: 8px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        cursor: pointer;
+      }
+      .candidate:hover {
+        background: var(--paper);
+      }
+      .candidate input {
+        margin-top: 3px;
+        accent-color: var(--forest-700);
+      }
+      .candidate .diff {
+        background: var(--look-bg);
+        color: var(--look-text);
+        padding: 0 3px;
+        border-radius: 3px;
+      }
+
+      .choice {
+        display: flex;
+        gap: 8px;
+        align-items: flex-start;
+        padding: 8px 0;
+        cursor: pointer;
+      }
+      .choice input {
+        margin-top: 3px;
+        accent-color: var(--forest-700);
+      }
+
+      .attachment {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 12px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--paper);
+      }
+
+      .save-area {
+        margin-top: 24px;
+      }
+
+      .chat {
+        border-top: 1px solid var(--line);
+        background: var(--white);
+      }
+      .chat-tabs {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding: 0 12px;
+        background: var(--paper);
+        border-bottom: 1px solid var(--line);
+      }
+      .chat-label {
+        margin-right: 6px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        background: var(--white);
+        font-size: 11px;
+        color: var(--ink-muted);
+      }
+      .chat-tab {
+        padding: 8px 10px;
+        border: 0;
+        border-bottom: 2px solid transparent;
+        background: none;
+        font: inherit;
+        font-size: var(--text-xs);
+        color: var(--ink-muted);
+        cursor: pointer;
+      }
+      .chat-tab[aria-selected='true'] {
+        color: var(--ink);
+        font-weight: 600;
+        border-bottom-color: var(--forest-700);
+      }
+      .badge {
+        display: inline-block;
+        width: 7px;
+        height: 7px;
+        margin-left: 5px;
+        border-radius: 50%;
+        background: var(--forest-700);
+        vertical-align: 1px;
+      }
+
+      .chat-body {
+        display: none;
+        max-height: 240px;
+        overflow-y: auto;
+        padding: 10px 12px 0;
+      }
+      .chat.open .chat-body {
+        display: block;
+      }
+      .chat-chips {
+        display: none;
+        flex-wrap: wrap;
+        gap: 6px;
+        padding: 8px 12px 0;
+      }
+      .chat.open .chat-chips {
+        display: flex;
+      }
+      .chip {
+        padding: 3px 10px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: var(--paper);
+        font: inherit;
+        font-size: var(--text-xs);
+        cursor: default;
+      }
+
+      .message {
+        margin-bottom: 8px;
+        font-size: var(--text-xs);
+      }
+      .message .who {
+        font-weight: 600;
+        margin-right: 4px;
+      }
+      .message .file {
+        display: inline-block;
+        margin-top: 4px;
+        padding: 2px 8px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--white);
+      }
+
+      .chat-input {
+        display: none;
+        gap: 8px;
+        padding: 10px 12px 12px;
+      }
+      .chat.open .chat-input {
+        display: flex;
+      }
+      .chat-input .btn-primary {
+        height: 34px;
+      }
+      .chat-input input {
+        flex: 1;
+        height: 34px;
+        padding: 0 10px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        font: inherit;
+      }
+
+      .spinner {
+        display: inline-block;
+        width: 12px;
+        height: 12px;
+        border: 2px solid var(--line);
+        border-top-color: var(--ink-muted);
+        border-radius: 50%;
+        vertical-align: -2px;
+        animation: spin 0.8s linear infinite;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      .bottombar {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 20;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 16px;
+        height: 60px;
+        padding: 0 24px;
+        background: var(--white);
+        border-top: 1px solid var(--line);
+      }
+
+      .focus-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 12px;
+        padding: 12px 14px;
+        background: #f2f9f5;
+        border: 1px solid #d4ead4;
+        border-radius: var(--radius);
+        color: #0a2e1e;
+      }
+
+      kbd {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 22px;
+        height: 22px;
+        padding: 0 6px;
+        border: 1px solid rgba(0, 0, 0, 0.15);
+        border-bottom-width: 2px;
+        border-radius: 4px;
+        background: var(--white);
+        color: var(--ink);
+        font-family: var(--font-sans);
+        font-size: 11px;
+        font-weight: 600;
+      }
+      .btn-primary kbd {
+        background: rgba(255, 255, 255, 0.16);
+        border-color: rgba(255, 255, 255, 0.35);
+        color: var(--white);
+      }
+
+      .focus {
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 20px;
+        padding: 24px;
+        background: rgba(5, 5, 5, 0.92);
+        backdrop-filter: blur(4px);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.25s ease;
+      }
+      body.focus-on .focus {
+        opacity: 1;
+        pointer-events: auto;
+      }
+      body.focus-on main,
+      body.focus-on .topbar,
+      body.focus-on .bottombar {
+        filter: grayscale(0.4);
+      }
+
+      .focus-top {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        width: 600px;
+        color: rgba(255, 255, 255, 0.8);
+        font-size: var(--text-xs);
+        font-variant-numeric: tabular-nums;
+      }
+      .focus-track {
+        flex: 1;
+        height: 4px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.15);
+        overflow: hidden;
+      }
+      .focus-fill {
+        height: 100%;
+        background: #6fe6b0;
+        transition: width 0.2s ease;
+      }
+      .focus-exit {
+        border: 0;
+        background: none;
+        color: rgba(255, 255, 255, 0.8);
+        font: inherit;
+        cursor: pointer;
+      }
+
+      .ticket {
+        width: 600px;
+        padding: 28px 32px;
+        border-radius: 12px;
+        background: var(--white);
+        box-shadow: 0 24px 80px rgba(0, 0, 0, 0.35);
+        transition: transform 0.16s ease, opacity 0.16s ease;
+      }
+      .ticket.leave-approve {
+        transform: translateY(-24px);
+        opacity: 0;
+      }
+      .ticket.leave-skip {
+        transform: translateX(40px);
+        opacity: 0;
+      }
+      .ticket.leave-back {
+        transform: translateX(-40px);
+        opacity: 0;
+      }
+
+      .ticket-diff {
+        margin: 14px 0 0;
+        padding: 10px 14px;
+        border-radius: var(--radius);
+        background: var(--look-bg);
+        color: var(--look-text);
+        font-size: var(--text-base);
+        font-weight: 600;
+      }
+      .ticket-head {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .ticket-vendor {
+        font-size: 18px;
+        font-weight: 600;
+        color: var(--ink-muted);
+      }
+      .ticket-amount {
+        font-size: 36px;
+        font-weight: 600;
+        line-height: 1.15;
+        font-variant-numeric: tabular-nums;
+      }
+      .ticket-proposal {
+        margin-top: 18px;
+        padding: 12px 14px;
+        border-radius: var(--radius);
+        background: #f2f9f5;
+        border: 1px solid #d4ead4;
+        color: #0a2e1e;
+        font-size: 20px;
+        font-weight: 600;
+      }
+      .ticket-proposal .label {
+        display: block;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--forest-700);
+        margin-bottom: 2px;
+      }
+      .ticket-why {
+        margin-top: 8px;
+        color: var(--ink-muted);
+      }
+      .ticket-meta {
+        margin-top: 18px;
+        padding-top: 12px;
+        border-top: 1px solid var(--line);
+        font-size: var(--text-xs);
+        color: var(--ink-muted);
+      }
+      .ticket-state {
+        float: right;
+      }
+
+      .focus-keys {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 10px;
+        width: 760px;
+      }
+      .key-button {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        height: 38px;
+        padding: 0 12px 0 8px;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        border-radius: var(--radius);
+        background: rgba(255, 255, 255, 0.06);
+        color: var(--white);
+        font: inherit;
+        cursor: pointer;
+      }
+      .key-button:hover {
+        background: rgba(255, 255, 255, 0.14);
+      }
+      .key-button.main {
+        background: var(--forest-700);
+        border-color: var(--forest-700);
+      }
+      .key-button.main:hover {
+        background: var(--forest-800);
+      }
+
+      .focus-flash {
+        height: 20px;
+        color: #6fe6b0;
+        font-size: var(--text-sm);
+        font-weight: 600;
+      }
+
+      .coach {
+        width: 600px;
+        margin-bottom: 16px;
+        color: var(--white);
+        text-align: center;
+      }
+      .coach-step {
+        display: inline-block;
+        margin-bottom: 8px;
+        padding: 2px 10px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.12);
+        font-size: var(--text-xs);
+        font-weight: 600;
+        letter-spacing: 0.04em;
+      }
+      .coach-text {
+        margin: 0;
+        font-size: 22px;
+        font-weight: 600;
+        line-height: 1.35;
+      }
+      .coach-text .hint {
+        display: block;
+        margin-top: 4px;
+        font-size: var(--text-sm);
+        font-weight: 400;
+        color: rgba(255, 255, 255, 0.7);
+      }
+      .coach-key {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 44px;
+        height: 34px;
+        margin: 0 4px;
+        padding: 0 12px;
+        border: 1px solid rgba(255, 255, 255, 0.5);
+        border-bottom-width: 3px;
+        border-radius: 6px;
+        background: var(--white);
+        color: var(--ink);
+        font: inherit;
+        font-size: var(--text-sm);
+        font-weight: 600;
+        vertical-align: 2px;
+        cursor: pointer;
+        animation: pulse 1.4s ease-in-out infinite;
+      }
+      @keyframes pulse {
+        0%,
+        100% {
+          box-shadow: 0 0 0 0 rgba(111, 230, 176, 0.6);
+        }
+        50% {
+          box-shadow: 0 0 0 8px rgba(111, 230, 176, 0);
+        }
+      }
+      .tour-skip {
+        margin-top: 18px;
+        border: 0;
+        background: none;
+        color: rgba(255, 255, 255, 0.7);
+        font: inherit;
+        font-size: var(--text-xs);
+        text-decoration: underline dotted;
+        text-underline-offset: 3px;
+        cursor: pointer;
+      }
+      .tour-moved {
+        width: 600px;
+        padding: 18px 24px;
+        border: 1px dashed rgba(255, 255, 255, 0.35);
+        border-radius: 12px;
+        color: rgba(255, 255, 255, 0.85);
+        text-align: center;
+      }
+      .ticket.arrive {
+        animation: arrive 0.35s ease;
+      }
+      @keyframes arrive {
+        from {
+          transform: translateX(40px);
+          opacity: 0;
+        }
+        to {
+          transform: translateX(0);
+          opacity: 1;
+        }
+      }
+      .tour-ready {
+        text-align: center;
+      }
+      .tour-intro {
+        text-align: center;
+      }
+      .tour-intro h2 {
+        margin: 6px 0 8px;
+        font-size: 26px;
+        line-height: 1.25;
+      }
+      .tour-ready h2 {
+        margin: 0 0 6px;
+        font-size: 22px;
+      }
+      .tour-keys {
+        display: flex;
+        justify-content: center;
+        gap: 22px;
+        margin-top: 16px;
+        font-size: var(--text-sm);
+      }
+      .tour-keys span {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .focus-stage-wrap {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+
+      .done {
+        position: relative;
+        overflow: hidden;
+        text-align: center;
+      }
+      .done-eyebrow {
+        margin: 0;
+        font-size: var(--text-xs);
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--forest-700);
+      }
+      .done-saved {
+        margin: 6px 0 4px;
+        font-size: 44px;
+        font-weight: 600;
+        line-height: 1.1;
+        color: var(--forest-800);
+      }
+      .done-sub {
+        margin: 0;
+        color: var(--ink-muted);
+      }
+
+      .faster {
+        display: inline-block;
+        margin-top: 6px;
+        padding: 3px 10px;
+        border-radius: 999px;
+        background: var(--good-bg);
+        color: var(--good-text);
+        font-size: var(--text-xs);
+        font-weight: 600;
+      }
+
+      .done-stats {
+        display: flex;
+        justify-content: center;
+        gap: 28px;
+        margin: 18px 0;
+        padding-top: 16px;
+        border-top: 1px solid var(--line);
+        font-variant-numeric: tabular-nums;
+      }
+      .done-stats strong {
+        display: block;
+        font-size: 22px;
+      }
+      .done-actions {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+      }
+      .done-note {
+        margin: 16px 0 0;
+        font-size: 11px;
+        color: var(--ink-muted);
+      }
+
+      .confetti {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+      .confetti span {
+        position: absolute;
+        top: -12px;
+        width: 8px;
+        height: 12px;
+        border-radius: 2px;
+        opacity: 0;
+        animation: fall 1.8s ease-out forwards;
+      }
+      @keyframes fall {
+        0% {
+          opacity: 1;
+          transform: translateY(0) rotate(0deg);
+        }
+        100% {
+          opacity: 0;
+          transform: translateY(420px) rotate(540deg);
+        }
+      }
+
+      .toast {
+        position: fixed;
+        left: 50%;
+        bottom: 76px;
+        z-index: 30;
+        padding: 10px 16px;
+        border-radius: var(--radius);
+        background: var(--ink);
+        color: var(--white);
+        font-size: var(--text-sm);
+        transform: translate(-50%, 20px);
+        opacity: 0;
+        transition: all 0.2s ease;
+        pointer-events: none;
+      }
+      .toast.show {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+      .christmas-only {
+        display: none;
+      }
+      body[data-theme='christmas'] .christmas-only {
+        display: inline;
+      }
+
+      .topbar-right {
+        justify-self: end;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .topbar-right .bell {
+        justify-self: auto;
+      }
+
+      .theme-toggle {
+        display: inline-flex;
+        padding: 3px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: var(--paper);
+      }
+      .theme-toggle button {
+        height: 26px;
+        padding: 0 12px;
+        border: 0;
+        border-radius: 999px;
+        background: none;
+        color: var(--ink-muted);
+        font: inherit;
+        font-size: var(--text-xs);
+        cursor: pointer;
+      }
+      .theme-toggle button[aria-pressed='true'] {
+        background: var(--white);
+        color: var(--ink);
+        font-weight: 600;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+      }
+
+      body[data-theme='christmas'] {
+        --white: #fffdf7;
+        --paper: #f6f1e7;
+        --paper-2: #ece4d4;
+        --line: #e3d8c3;
+        --ink: #1b1a17;
+        --ink-muted: #5c564b;
+        --forest-700: #1f5a3a;
+        --forest-800: #154129;
+        --forest-50: #e4f0e6;
+        --good-text: #1f5a3a;
+        --good-bg: #e4f0e6;
+      }
+      body[data-theme='christmas'] .topbar {
+        background: #123524;
+        color: #fdf6e3;
+        border-bottom-color: #123524;
+      }
+      body[data-theme='christmas'] .client-name .muted {
+        color: #cfe3d4;
+      }
+      body[data-theme='christmas'] .steps a {
+        color: #cfe3d4;
+      }
+      body[data-theme='christmas'] .steps a[aria-current='page'] {
+        background: #c9a227;
+        color: #123524;
+      }
+      body[data-theme='christmas'] .bell {
+        background: rgba(255, 255, 255, 0.08);
+        border-color: rgba(255, 255, 255, 0.2);
+      }
+      body[data-theme='christmas'] .theme-toggle {
+        background: rgba(255, 255, 255, 0.08);
+        border-color: rgba(255, 255, 255, 0.2);
+      }
+      body[data-theme='christmas'] .theme-toggle button {
+        color: #cfe3d4;
+      }
+      body[data-theme='christmas'] .theme-toggle button[aria-pressed='true'] {
+        background: #c9a227;
+        color: #123524;
+      }
+      body[data-theme='christmas'] main {
+        position: relative;
+        z-index: 2;
+      }
+      body[data-theme='christmas'] .bottombar {
+        z-index: 20;
+      }
+      body[data-theme='christmas'] .table-box,
+      body[data-theme='christmas'] .tab-panel,
+      body[data-theme='christmas'] .group {
+        border-top: 3px solid #b8322b;
+      }
+
+      .lights {
+        position: sticky;
+        top: 56px;
+        z-index: 14;
+        display: none;
+        justify-content: space-between;
+        height: 18px;
+        padding: 0 12px;
+        pointer-events: none;
+        background: linear-gradient(#123524, #123524) top / 100% 2px no-repeat;
+      }
+      body[data-theme='christmas'] .lights {
+        display: flex;
+      }
+      .lights span {
+        width: 8px;
+        height: 12px;
+        margin-top: 2px;
+        border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+        animation: twinkle 1.6s ease-in-out infinite;
+      }
+      .lights span:nth-child(4n + 1) {
+        background: #e23b3b;
+        animation-delay: 0s;
+      }
+      .lights span:nth-child(4n + 2) {
+        background: #f2c94c;
+        animation-delay: 0.4s;
+      }
+      .lights span:nth-child(4n + 3) {
+        background: #3fb871;
+        animation-delay: 0.8s;
+      }
+      .lights span:nth-child(4n + 4) {
+        background: #4aa3df;
+        animation-delay: 1.2s;
+      }
+      @keyframes twinkle {
+        0%,
+        100% {
+          opacity: 1;
+          filter: drop-shadow(0 0 4px currentColor);
+        }
+        50% {
+          opacity: 0.35;
+          filter: none;
+        }
+      }
+
+      .snow {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+        overflow: hidden;
+        display: none;
+      }
+      body[data-theme='christmas'] .snow {
+        display: block;
+      }
+      .snow span {
+        position: absolute;
+        top: -12px;
+        color: #8fb1c9;
+        animation: snowfall linear infinite;
+      }
+      @keyframes snowfall {
+        0% {
+          transform: translate(0, -10px);
+        }
+        100% {
+          transform: translate(30px, 105vh);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .lights span {
+          animation: none !important;
+        }
+        .snow {
+          display: none !important;
+        }
+      }
+    </style>
+  </head>
+
+  <body data-theme="default">
+    <header class="topbar">
+      <div class="client-name">
+        Christmas Store LLC <span class="muted">· November books</span>
+      </div>
+
+      <nav aria-label="Steps">
+        <ol class="steps">
+          <li>
+            <a href="import.html"><span class="step-number">1</span>Import</a>
+          </li>
+          <li>
+            <a href="processing.html" aria-current="page"
+              ><span class="step-number">2</span>Process</a
+            >
+          </li>
+          <li>
+            <a href="sync.html"><span class="step-number">3</span>Sync</a>
+          </li>
+        </ol>
+      </nav>
+
+      <div class="topbar-right">
+        <div class="theme-toggle" role="group" aria-label="Theme">
+          <button type="button" data-theme-choice="default" aria-pressed="true">
+            Default
+          </button>
+          <button
+            type="button"
+            data-theme-choice="christmas"
+            aria-pressed="false"
+          >
+            🎄 Christmas
+          </button>
+        </div>
+        <button class="bell" type="button" aria-label="Notifications">
+          🔔
+        </button>
+      </div>
+    </header>
+
+    <div class="lights" id="lights" aria-hidden="true"></div>
+    <div class="snow" id="snow" aria-hidden="true"></div>
+
+    <main>
+      <div class="page-header">
+        <h1>Process transactions<span class="christmas-only"> 🎁</span></h1>
+        <p class="muted">
+          Check what Aqqrue proposes, fix anything that's off, and queue it for
+          sync.
+        </p>
+      </div>
+
+      <div class="feed-status" id="feed-status" aria-live="polite"></div>
+
+      <div class="tabs" role="tablist" id="tabs"></div>
+      <p class="tab-description muted" id="tab-description"></p>
+
+      <div class="focus-bar" id="focus-bar">
+        <span id="focus-bar-text"></span>
+        <button class="btn-primary" type="button" id="start-focus">
+          ⚡ Focus mode <kbd>F</kbd>
+        </button>
+      </div>
+
+      <div class="selection-bar hidden" id="selection-bar">
+        <span id="selection-text"></span>
+        <button class="btn-primary" type="button" id="queue-selected">
+          Queue for sync
+        </button>
+      </div>
+
+      <div class="table-box">
+        <table>
+          <thead>
+            <tr>
+              <th class="col-check">
+                <input
+                  type="checkbox"
+                  id="select-all"
+                  aria-label="Select all"
+                />
+              </th>
+              <th class="col-date">Date</th>
+              <th class="col-account">Account</th>
+              <th>Description</th>
+              <th class="col-amount">Amount</th>
+              <th class="col-propose">Aqqrue proposes</th>
+              <th class="col-status" id="status-header">Status</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </main>
+
+    <aside class="panel" id="panel" aria-label="Transaction details">
+      <div class="panel-scroll" id="panel-scroll"></div>
+
+      <div class="chat" id="chat">
+        <div class="chat-tabs" role="tablist">
+          <span class="chat-label">💬 Chat</span>
+          <button
+            class="chat-tab"
+            type="button"
+            data-chat-tab="aqqrue"
+            aria-selected="true"
+          >
+            Aqqrue
+          </button>
+          <button
+            class="chat-tab"
+            type="button"
+            data-chat-tab="client"
+            aria-selected="false"
+          >
+            Client<span class="badge hidden" id="client-badge"></span>
+          </button>
+        </div>
+        <div class="chat-body" id="chat-body"></div>
+        <div class="chat-chips" id="chat-chips"></div>
+        <div class="chat-input">
+          <input
+            type="text"
+            id="chat-input"
+            placeholder="Ask Aqqrue about this transaction…"
+          />
+          <button class="btn-primary" type="button" id="chat-send">Send</button>
+        </div>
+      </div>
+    </aside>
+
+    <footer class="bottombar">
+      <span id="queue-text" class="num"></span>
+      <a class="btn-primary" href="sync.html" id="go-to-sync">Go to sync →</a>
+    </footer>
+
+    <div
+      class="focus"
+      id="focus"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Focus mode"
+    >
+      <div class="focus-top">
+        <span id="focus-count"></span>
+        <div class="focus-track">
+          <div class="focus-fill" id="focus-fill"></div>
+        </div>
+        <span id="focus-tally"></span>
+        <button class="focus-exit" type="button" data-focus="exit">
+          Esc · Exit
+        </button>
+      </div>
+      <div id="focus-stage"></div>
+      <div class="focus-flash" id="focus-flash" aria-live="polite"></div>
+      <div class="focus-keys" id="focus-keys">
+        <button class="key-button main" type="button" data-focus="approve">
+          <kbd>Space</kbd> Save and queue
+        </button>
+        <button class="key-button" type="button" data-focus="flag">
+          <kbd>F</kbd> Flag for a closer look
+        </button>
+        <button class="key-button" type="button" data-focus="undo">
+          <kbd>Z</kbd> Undo
+        </button>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status"></div>
+
+    <input type="file" id="file-input" class="hidden" />
+
+    <script>
+      const categories = [
+        'Software',
+        'Internet',
+        'Utilities',
+        'Office supplies',
+        'Travel',
+        'Meals',
+        'Rent',
+        'Marketing',
+        'Bank fees',
+        'Processing fees',
+        'Sales',
+        "Owner's contribution",
+        'Loan from owner',
+        'Loan payable · Shopify Capital',
+        'Wages',
+        'Payroll taxes',
+        'Benefits',
+        'Payroll fees',
+        'Hosting',
+        'Postage',
+      ];
+      const newCategories = ['Design tools'];
+
+      const openEntries = [
+        {
+          id: 'e-acme-1042',
+          title: 'Invoice #1042 · Acme Corp',
+          meta: 'Open invoice · Nov 1',
+          amount: 1000.0,
+          category: 'Sales',
+        },
+        {
+          id: 'e-acme-1045',
+          title: 'Invoice #1045 · Acme Corp',
+          meta: 'Open invoice · Nov 9',
+          amount: 320.0,
+          category: 'Sales',
+        },
+        {
+          id: 'e-electric',
+          title: 'Bill payment · City Electric',
+          meta: 'Recorded Nov 4',
+          amount: 640.0,
+          category: 'Utilities',
+        },
+        {
+          id: 'e-north-a',
+          title: 'Bill payment · Northwind Supply',
+          meta: 'Recorded Nov 3 · Ref 88213',
+          amount: 2400.0,
+          category: 'Supplies',
+        },
+        {
+          id: 'e-north-b',
+          title: 'Bill payment · Northwind Supply',
+          meta: 'Recorded Nov 17 · Ref 90114',
+          amount: 2400.0,
+          category: 'Supplies',
+        },
+        {
+          id: 'e-delta',
+          title: 'Expense · Delta Air',
+          meta: 'Entered by hand · Nov 9',
+          amount: 412.8,
+          category: 'Travel',
+        },
+        {
+          id: 'e-transfer',
+          title: 'Transfer · Checking → Visa',
+          meta: 'Visa side, Nov 20',
+          amount: 2300.0,
+          category: 'Transfer',
+        },
+      ];
+      const entry = (id) => openEntries.find((e) => e.id === id);
+
+      const groups = [
+        {
+          id: 'ready',
+          label: 'Ready to approve',
+          description:
+            'Routine transactions and clean matches. Safe to approve in bulk.',
+        },
+        {
+          id: 'look',
+          label: 'Take a look',
+          description:
+            'Aqqrue has an answer, but something is unusual or unclear.',
+        },
+        {
+          id: 'waiting',
+          label: 'Waiting on client',
+          description: 'Blocked on a client reply or a missing document.',
+        },
+        {
+          id: 'failed',
+          label: "Couldn't process",
+          description: "Aqqrue couldn't read these. Tell us what they are.",
+        },
+        {
+          id: 'queued',
+          label: 'Queued',
+          description:
+            'Saved and waiting to be synced to QuickBooks. Move anything back if you want another look.',
+        },
+      ];
+
+      const emptyMessages = {
+        ready: 'Nothing ready to approve right now.',
+        look: 'Nothing needs a closer look.',
+        waiting: "You're not waiting on the client for anything.",
+        failed: 'Aqqrue read every transaction.',
+        queued:
+          'Nothing queued yet. Saved transactions appear here until you sync.',
+      };
+
+      const newLine = (category, amount) => ({ type: 'new', category, amount });
+      const linkLine = (id) => ({
+        type: 'link',
+        entryId: id,
+        amount: entry(id).amount,
+      });
+
+      const focusRows = [
+        {
+          description: 'ADOBE *CREATIVE CLD',
+          name: 'Adobe',
+          account: 'Visa',
+          category: 'Software',
+          amount: 120.0,
+          history: 11,
+          date: 'Nov 1',
+        },
+        {
+          description: 'ZOOM.US',
+          name: 'Zoom',
+          account: 'Visa',
+          category: 'Software',
+          amount: 15.99,
+          history: 14,
+          date: 'Nov 2',
+        },
+        {
+          description: 'WEWORK 8812',
+          name: 'WeWork',
+          account: 'Checking',
+          category: 'Rent',
+          amount: 1450.0,
+          history: 12,
+          date: 'Nov 2',
+        },
+        {
+          description: 'GOOGLE *WORKSPACE',
+          name: 'Google Workspace',
+          account: 'Visa',
+          category: 'Software',
+          amount: 72.0,
+          history: 18,
+          date: 'Nov 3',
+        },
+        {
+          description: 'AWS EMEA',
+          name: 'AWS',
+          account: 'Visa',
+          category: 'Hosting',
+          amount: 1240.55,
+          history: 16,
+          date: 'Nov 3',
+          unusualHint: 'Usually $230–260 · today $1,240.55',
+        },
+        {
+          description: 'COMCAST BUSINESS',
+          name: 'Comcast',
+          account: 'Checking',
+          category: 'Internet',
+          amount: 129.0,
+          history: 6,
+          date: 'Nov 6',
+        },
+        {
+          description: 'UBER *TRIP',
+          name: 'Uber',
+          account: 'Visa',
+          category: 'Travel',
+          amount: 23.4,
+          history: 37,
+          date: 'Nov 7',
+        },
+        {
+          description: 'STARBUCKS #1182',
+          name: 'Starbucks',
+          account: 'Visa',
+          category: 'Meals',
+          amount: 8.75,
+          history: 44,
+          date: 'Nov 8',
+        },
+        {
+          description: 'STAPLES 0442',
+          name: 'Staples',
+          account: 'Visa',
+          category: 'Office supplies',
+          amount: 64.18,
+          history: 12,
+          date: 'Nov 9',
+        },
+        {
+          description: 'MAILCHIMP',
+          name: 'Mailchimp',
+          account: 'Visa',
+          category: 'Marketing',
+          amount: 59.0,
+          history: 10,
+          date: 'Nov 10',
+        },
+        {
+          description: 'FEDEX 7731',
+          name: 'FedEx',
+          account: 'Visa',
+          category: 'Postage',
+          amount: 27.6,
+          history: 15,
+          date: 'Nov 11',
+        },
+        {
+          description: 'LINKEDIN *ADS',
+          name: 'LinkedIn Ads',
+          account: 'Visa',
+          category: 'Marketing',
+          amount: 950.0,
+          history: 8,
+          date: 'Nov 12',
+          unusualHint: 'Usually $250–300 · today $950.00',
+        },
+        {
+          description: 'DROPBOX',
+          name: 'Dropbox',
+          account: 'Visa',
+          category: 'Software',
+          amount: 19.99,
+          history: 13,
+          date: 'Nov 13',
+        },
+        {
+          description: 'SHELL OIL 5741',
+          name: 'Shell',
+          account: 'Visa',
+          category: 'Travel',
+          amount: 54.12,
+          history: 19,
+          date: 'Nov 14',
+        },
+        {
+          description: 'SWEETGREEN',
+          name: 'Sweetgreen',
+          account: 'Visa',
+          category: 'Meals',
+          amount: 16.45,
+          history: 23,
+          date: 'Nov 16',
+        },
+        {
+          description: 'CANVA',
+          name: 'Canva',
+          account: 'Visa',
+          category: 'Software',
+          amount: 12.99,
+          history: 8,
+          date: 'Nov 18',
+        },
+        {
+          description: 'DELTA DENTAL INS',
+          name: 'Delta Dental',
+          account: 'Checking',
+          category: 'Benefits',
+          amount: 312.0,
+          history: 11,
+          date: 'Nov 19',
+        },
+        {
+          description: 'MONTHLY SERVICE FEE',
+          name: 'Bank fee',
+          account: 'Checking',
+          category: 'Bank fees',
+          amount: 15.0,
+          history: 24,
+          date: 'Nov 30',
+        },
+      ];
+
+      function routineTransactions() {
+        const rows = focusRows.map((row, i) => ({
+          id: `r${i}`,
+          group: 'ready',
+          date: row.date,
+          account: row.account,
+          description: row.description,
+          vendorName: row.name,
+          amount: row.amount,
+          reason:
+            row.unusualHint ||
+            `Filed under ${row.category} ${row.history} times`,
+          why: `Filed under ${row.category} <span class="fake-link">${row.history} times</span> before.`,
+          history: row.history,
+          unusualHint: row.unusualHint || null,
+          lines: [newLine(row.category, row.amount)],
+          status: row.unusualHint
+            ? { kind: 'look', text: 'Unusual amount' }
+            : { kind: 'good', text: 'Ready' },
+        }));
+
+        rows.splice(7, 0, {
+          id: 'electric',
+          group: 'ready',
+          date: 'Nov 8',
+          account: 'Checking',
+          description: 'CITY ELECTRIC',
+          vendorName: 'City Electric',
+          amount: 640.0,
+          reason: 'One bill payment with the same amount',
+          why: 'One open bill payment with the same amount and payee, recorded 4 days earlier.',
+          lines: [linkLine('e-electric')],
+          status: { kind: 'good', text: 'Ready' },
+        });
+        rows.splice(16, 0, {
+          id: 'visapay',
+          group: 'ready',
+          date: 'Nov 20',
+          account: 'Checking',
+          description: 'VISA PAYMENT',
+          vendorName: 'Visa payment',
+          amount: 2300.0,
+          reason: 'Transfer, paired with the Visa side',
+          why: "Money moving between the client's own accounts. Paired with the matching payment on the Visa.",
+          lines: [linkLine('e-transfer')],
+          status: { kind: 'good', text: 'Ready' },
+        });
+        return rows;
+      }
+
+      const transactions = [
+        ...routineTransactions(),
+        {
+          id: 'shopify',
+          group: 'look',
+          date: 'Nov 12',
+          account: 'Checking',
+          description: 'SHOPIFY deposit',
+          amount: 8000.0,
+          reason: 'Usually $3,000–4,000',
+          why: 'Shopify deposits have been filed under Sales for 12 months.',
+          special: 'unusual',
+          lines: [newLine('Sales', 8000.0)],
+          status: { kind: 'look', text: 'Unusual amount' },
+        },
+        {
+          id: 'northwind',
+          group: 'look',
+          date: 'Nov 12',
+          account: 'Checking',
+          description: 'ACH NORTHWIND 88213',
+          amount: 2400.0,
+          reason: 'Two bill payments with the same amount',
+          why: "Two open bill payments for $2,400.00. The first one's reference, 88213, appears in the bank description.",
+          special: 'matches',
+          candidates: ['e-north-a', 'e-north-b'],
+          lines: [{ type: 'pick', picked: null }],
+          suggestedPick: 'e-north-a',
+          status: { kind: 'look', text: '2 possible matches' },
+        },
+        {
+          id: 'figma',
+          group: 'look',
+          date: 'Nov 18',
+          account: 'Visa',
+          description: 'FIGMA',
+          amount: 45.0,
+          reason: 'New vendor',
+          why: 'Looks like design software, and similar tools here go to Software.',
+          newVendor: true,
+          lines: [newLine('Software', 45.0)],
+          status: { kind: 'look', text: 'New vendor' },
+        },
+        {
+          id: 'delta',
+          group: 'look',
+          date: 'Nov 11',
+          account: 'Visa',
+          description: 'DELTA AIR',
+          amount: 412.8,
+          reason: 'Same amount entered by hand on Nov 9',
+          why: 'An expense for the same amount was entered by hand 2 days earlier. Linking avoids counting it twice.',
+          special: 'duplicate',
+          lines: [linkLine('e-delta')],
+          status: { kind: 'look', text: 'Possible duplicate' },
+        },
+        {
+          id: 'uber',
+          group: 'look',
+          date: 'Oct 28',
+          account: 'Visa',
+          description: 'UBER TRIP',
+          amount: 38.5,
+          reason: 'Dated in a closed month',
+          why: 'Uber trips have been filed under Travel.',
+          special: 'closed',
+          closedChoice: 'next-month',
+          lines: [newLine('Travel', 38.5)],
+          status: { kind: 'look', text: 'Closed month' },
+        },
+
+        {
+          id: 'amazon',
+          group: 'waiting',
+          date: 'Nov 14',
+          account: 'Visa',
+          description: 'AMAZON',
+          amount: 86.0,
+          reason: 'Client replied: printer paper for the office',
+          why: "Based on the client's reply.",
+          special: 'reply',
+          lines: [newLine('Office supplies', 86.0)],
+          status: { kind: 'good', text: 'Reply received' },
+          clientMessages: [
+            {
+              from: 'You',
+              text: 'Is this Amazon charge for $86.00 on Nov 14 office supplies or personal?',
+            },
+            { from: 'Client', text: 'Printer paper for the office.' },
+          ],
+          unreadReply: true,
+        },
+        {
+          id: 'jsmith',
+          group: 'waiting',
+          date: 'Nov 16',
+          account: 'Checking',
+          description: 'ACH TRANSFER from J SMITH',
+          amount: 5000.0,
+          reason: 'Asked the client 6 days ago',
+          why: 'Only the client knows what this money is.',
+          special: 'question',
+          lines: [newLine('', 5000.0)],
+          status: { kind: 'look', text: 'Waiting 6 days' },
+          clientMessages: [
+            {
+              from: 'You',
+              text: 'Is this $5,000.00 from J Smith on Nov 16 you putting money into the business, a loan from you, or a sale?',
+            },
+          ],
+        },
+        {
+          id: 'gusto',
+          group: 'waiting',
+          date: 'Nov 15',
+          account: 'Checking',
+          description: 'GUSTO PAYROLL',
+          amount: 18450.0,
+          reason: 'Missing: Gusto payroll register, pay date Nov 15',
+          why: 'Gusto withdrawals are split into wages, taxes, benefits and fees using the payroll register.',
+          special: 'document',
+          documentState: 'missing',
+          lines: [],
+          status: { kind: 'look', text: 'Missing document' },
+          clientMessages: [],
+        },
+
+        {
+          id: 'unreadable',
+          group: 'failed',
+          date: 'Nov 19',
+          account: 'Visa',
+          description: 'Ã¤Â POS 0x3F ??',
+          amount: null,
+          rawAmount: '₹४,५००.००',
+          reason: "Aqqrue couldn't read this transaction",
+          special: 'unreadable',
+          lines: [],
+          status: { kind: 'problem', text: "Couldn't read" },
+        },
+      ];
+
+      function prepare(t) {
+        t.queued = false;
+        t.handling = false;
+        t.selected = false;
+        t.clientMessages = t.clientMessages || [];
+        t.aqqrueMessages = [];
+        t.suggested = JSON.stringify(t.lines);
+      }
+      transactions.forEach(prepare);
+
+      const state = {
+        tab: 'ready',
+        openId: null,
+        chatTab: 'aqqrue',
+        chatOpen: false,
+        visaFetched: false,
+      };
+
+      const find = (id) => transactions.find((t) => t.id === id);
+
+      function money(value) {
+        const sign = value < 0 ? '−' : '';
+        return (
+          sign +
+          '$' +
+          Math.abs(value).toLocaleString('en-US', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+          })
+        );
+      }
+
+      function sumLines(t) {
+        return t.lines.reduce(
+          (sum, line) => sum + (Number(line.amount) || 0),
+          0
+        );
+      }
+
+      function addsUp(t) {
+        return Math.abs(sumLines(t) - t.amount) < 0.005;
+      }
+
+      function isComplete(t) {
+        if (t.special === 'unreadable') return false;
+        if (t.special === 'document' && t.documentState !== 'ready')
+          return false;
+        if (!t.lines.length) return false;
+        if (t.lines.some((line) => line.type === 'pick')) return false;
+        if (t.lines.some((line) => line.type === 'new' && !line.category))
+          return false;
+        return addsUp(t);
+      }
+
+      function isChanged(t) {
+        if (t.lines.some((line) => line.type === 'pick')) return false;
+        if (t.special === 'matches') {
+          const picked =
+            t.lines.length === 1 && t.lines[0].type === 'link'
+              ? t.lines[0].entryId
+              : null;
+          return picked !== t.suggestedPick;
+        }
+        return JSON.stringify(t.lines) !== t.suggested;
+      }
+
+      function matchLabel(id) {
+        return (
+          entry(id).title +
+          ' (' +
+          entry(id).meta.split(' · ')[0].replace('Recorded ', '') +
+          ')'
+        );
+      }
+
+      function suggestedLabel(t) {
+        if (t.special === 'matches') return matchLabel(t.suggestedPick);
+        const lines = JSON.parse(t.suggested);
+        return proposalFromLines(lines) || 'nothing';
+      }
+
+      function suggestionInWords(t) {
+        if (t.special === 'matches')
+          return `matching to ${matchLabel(t.suggestedPick)}`;
+        const lines = JSON.parse(t.suggested);
+        if (lines.length > 1) return `splitting into ${lines.length} lines`;
+        if (lines[0].type === 'link')
+          return `matching to ${entry(lines[0].entryId).title}`;
+        return `the category ${lines[0].category}`;
+      }
+
+      function suggestedProposal(t) {
+        if (t.special === 'matches')
+          return (
+            '🔗 ' +
+            matchLabel(t.suggestedPick) +
+            '<span class="tag good">Better fit</span>'
+          );
+        if (t.special === 'document' && t.documentState !== 'ready')
+          return 'Split using the payroll register';
+        const lines = JSON.parse(t.suggested);
+        return proposalFromLines(lines) || 'Not decided yet';
+      }
+
+      function proposalFromLines(lines) {
+        if (!lines.length) return '';
+        if (lines.length > 1) return `Split · ${lines.length} lines`;
+        const line = lines[0];
+        if (line.type === 'pick') return 'Choose a match';
+        if (line.type === 'link') return '🔗 ' + entry(line.entryId).title;
+        return line.category;
+      }
+
+      function proposal(t) {
+        if (t.special === 'unreadable') return '<span class="muted">—</span>';
+        if (t.special === 'document' && t.documentState !== 'ready')
+          return '<span class="muted">Needs the payroll register</span>';
+        const text = proposalFromLines(t.lines);
+        if (!text) return '<span class="muted">Not decided</span>';
+        const isNew = t.lines.some((line) =>
+          newCategories.includes(line.category)
+        );
+        const edited = changedNote(t)
+          ? '<span class="tag good">Edited by you</span>'
+          : '';
+        return (
+          text +
+          (isNew ? '<span class="tag new">New category</span>' : '') +
+          edited
+        );
+      }
+
+      function statusPill(t) {
+        if (t.queued) {
+          const group = groups.find((g) => g.id === t.group).label;
+          return `<button class="btn-link small" type="button" data-unqueue="${t.id}">Remove from queue</button>`;
+        }
+        if (t.handling)
+          return '<span class="pill inactive">Handling in QuickBooks</span>';
+        return `<span class="pill ${t.status.kind}">${t.status.text}</span>`;
+      }
+
+      function rowsIn(groupId) {
+        if (groupId === 'queued') return transactions.filter((t) => t.queued);
+        return transactions.filter((t) => t.group === groupId && !t.queued);
+      }
+
+      function activeIn(groupId) {
+        if (groupId === 'queued') return rowsIn('queued');
+        return rowsIn(groupId).filter((t) => !t.handling);
+      }
+
+      function renderFeedStatus() {
+        const visa = state.visaFetched
+          ? '<span><span class="pill good">Visa · 12 of 12</span></span>'
+          : '<span><span class="pill look">Visa · 10 of 12</span> <span class="muted">2 missing · retrying in the background <span class="spinner"></span></span></span>';
+        document.getElementById('feed-status').innerHTML = `
+        <span><span class="pill good">Checking · 5 of 5</span></span>
+        ${visa}
+        <span><span class="pill problem">Amex · bank feed quiet 14 days</span> <span class="muted">Reconnect the feed in QuickBooks</span></span>
+      `;
+      }
+
+      function renderTabs() {
+        document.getElementById('tabs').innerHTML = groups
+          .map(
+            (group) => `
+        <button class="tab" role="tab" type="button" data-tab="${
+          group.id
+        }" aria-selected="${group.id === state.tab}">
+          ${group.label}<span class="count">${activeIn(group.id).length}</span>
+        </button>
+      `
+          )
+          .join('');
+        document.getElementById('tab-description').textContent = groups.find(
+          (g) => g.id === state.tab
+        ).description;
+        document.getElementById('status-header').textContent =
+          state.tab === 'queued' ? '' : 'Status';
+      }
+
+      function checkboxCell(t) {
+        if (state.tab === 'queued') return '';
+        if (state.tab !== 'ready' || t.handling) {
+          const tip = t.handling
+            ? "You're handling this one in QuickBooks."
+            : 'Open this transaction to review it before queuing.';
+          return `<span class="tooltip" data-tip="${tip}"><input type="checkbox" disabled aria-label="${tip}"></span>`;
+        }
+        const disabled = t.queued ? 'disabled' : '';
+        const checked = t.selected ? 'checked' : '';
+        return `<input type="checkbox" data-select="${t.id}" ${checked} ${disabled} aria-label="Select ${t.description}">`;
+      }
+
+      function renderRows() {
+        const rows = rowsIn(state.tab);
+        const body = document.getElementById('rows');
+
+        if (!rows.length) {
+          const gap =
+            state.visaFetched || state.tab === 'queued'
+              ? ''
+              : ' · Visa is still missing 2 transactions';
+          body.innerHTML = `<tr><td colspan="7" class="empty">${
+            emptyMessages[state.tab]
+          }${gap}</td></tr>`;
+        } else {
+          body.innerHTML = rows
+            .map((t) => {
+              const classes = ['transaction'];
+              if (t.id === state.openId) classes.push('current');
+              if (t.handling) classes.push('inactive');
+              const amount = t.amount === null ? t.rawAmount : money(t.amount);
+              const tags = t.newVendor
+                ? '<span class="tag new">New vendor</span>'
+                : '';
+              return `
+            <tr class="${classes.join(' ')}" data-open="${t.id}">
+              <td class="col-check">${checkboxCell(t)}</td>
+              <td class="col-date num">${t.date}</td>
+              <td class="col-account">${t.account}</td>
+              <td>${t.description}${tags}<span class="reason">${
+                t.reason
+              }</span></td>
+              <td class="col-amount">${amount}</td>
+              <td class="col-propose">${proposal(t)}</td>
+              <td class="col-status">${statusPill(t)}</td>
+            </tr>
+          `;
+            })
+            .join('');
+        }
+
+        const selectable = rows.filter((t) => !t.queued && !t.handling);
+        const selectAll = document.getElementById('select-all');
+        selectAll.disabled = state.tab !== 'ready' || selectable.length === 0;
+        selectAll.checked =
+          state.tab === 'ready' &&
+          selectable.length > 0 &&
+          selectable.every((t) => t.selected);
+        selectAll.title =
+          state.tab === 'ready'
+            ? 'Select all'
+            : 'Open each transaction to review it before queuing.';
+
+        renderSelectionBar();
+      }
+
+      function renderSelectionBar() {
+        const selected = transactions.filter((t) => t.selected && !t.queued);
+        const bar = document.getElementById('selection-bar');
+        bar.classList.toggle(
+          'hidden',
+          selected.length === 0 || state.tab !== 'ready'
+        );
+        document.getElementById(
+          'selection-text'
+        ).textContent = `${selected.length} selected`;
+      }
+
+      function renderQueueBar() {
+        const queued = transactions.filter((t) => t.queued);
+        document.getElementById('queue-text').textContent = queued.length
+          ? `${queued.length} queued · ${money(
+              queued.reduce((sum, t) => sum + t.amount, 0)
+            )}`
+          : 'Nothing queued for sync yet';
+      }
+
+      function renderFocusBar() {
+        const ready = activeIn('ready').length;
+        const bar = document.getElementById('focus-bar');
+        bar.classList.toggle('hidden', state.tab !== 'ready' || ready === 0);
+        document.getElementById(
+          'focus-bar-text'
+        ).innerHTML = `<strong>${ready} transactions ready.</strong> Review them one at a time with your keyboard.`;
+      }
+
+      function renderAll() {
+        renderFocusBar();
+        renderFeedStatus();
+        renderTabs();
+        renderRows();
+        renderQueueBar();
+        if (state.openId) renderPanel();
+      }
+
+      function categoryOptions(selected) {
+        const options = categories.map(
+          (c) =>
+            `<option value="${c}" ${
+              c === selected ? 'selected' : ''
+            }>${c}</option>`
+        );
+        const added = newCategories.map(
+          (c) =>
+            `<option value="${c}" ${
+              c === selected ? 'selected' : ''
+            }>${c} (new category)</option>`
+        );
+        const placeholder = `<option value="" ${
+          selected ? '' : 'selected'
+        } disabled>Choose a category</option>`;
+        return (
+          placeholder +
+          options.join('') +
+          `<optgroup label="Create">${added.join('')}</optgroup>`
+        );
+      }
+
+      function linesLabel(t) {
+        if (t.lines.length > 1) return 'Lines';
+        if (t.lines[0] && t.lines[0].type === 'link') return 'Matched to';
+        if (t.lines[0] && t.lines[0].type === 'pick') return 'Pick a match';
+        return 'Category';
+      }
+
+      function lineHtml(t, line, index) {
+        const single = t.lines.length === 1;
+        const remove = single
+          ? ''
+          : `<button class="remove-line" type="button" data-remove-line="${index}" aria-label="Remove line">×</button>`;
+
+        if (line.type === 'pick') return pickHtml(t, line);
+
+        if (line.type === 'link') {
+          const e = entry(line.entryId);
+          const change =
+            t.special === 'matches'
+              ? ` · <button class="btn-link" type="button" data-action="change-match">Change</button>`
+              : '';
+          return `
+          <div class="line ${single ? 'single' : ''}">
+            <div>
+              <span class="line-link-title">🔗 ${e.title}</span>
+              <span class="line-link-meta">${
+                e.meta
+              } · category <span class="muted">${
+            e.category
+          }</span> (from the existing entry)${change}</span>
+            </div>
+            ${
+              single
+                ? ''
+                : `<div class="line-amount">${money(
+                    line.amount
+                  )}</div>${remove}`
+            }
+          </div>
+        `;
+        }
+
+        const isNew = newCategories.includes(line.category);
+        return `
+        <div class="line ${single ? 'single' : ''}">
+          <div>
+            <select data-line-category="${index}" aria-label="Category">${categoryOptions(
+          line.category
+        )}</select>
+            ${
+              isNew
+                ? '<span class="tag new" style="margin:6px 0 0">New category</span>'
+                : ''
+            }
+          </div>
+          ${
+            single
+              ? ''
+              : `<input type="number" step="0.01" value="${Number(
+                  line.amount
+                ).toFixed(
+                  2
+                )}" data-line-amount="${index}" aria-label="Amount">${remove}`
+          }
+        </div>
+      `;
+      }
+
+      function pickHtml(t, line) {
+        const bankRef = '88213';
+        const candidates = t.candidates
+          .map((id, i) => {
+            const e = entry(id);
+            const isPicked = line.picked === id;
+            const meta = e.meta
+              .replace(/Nov \d+/, (m) => `<span class="diff">${m}</span>`)
+              .replace(/Ref (\d+)/, (m, ref) =>
+                ref === bankRef
+                  ? `<span class="diff">Ref ${ref} · in the bank description</span>`
+                  : `<span class="diff">Ref ${ref}</span>`
+              );
+            return `
+          <label class="candidate">
+            <input type="radio" name="match" value="${id}" ${
+              isPicked ? 'checked' : ''
+            } data-pick="${id}">
+            <span>
+              <span class="line-link-title">${e.title}${
+              i === 0 ? '<span class="tag good">Better fit</span>' : ''
+            }</span>
+              <span class="line-link-meta">${meta}</span>
+            </span>
+            <span class="line-amount">${money(e.amount)}</span>
+          </label>
+        `;
+          })
+          .join('');
+        return `
+        <div>
+          ${candidates}
+          <button class="btn-link small" type="button" data-action="neither">Neither, add as new</button>
+        </div>
+      `;
+      }
+
+      function linesSection(t) {
+        if (t.special === 'unreadable') {
+          return `
+          <div class="section">
+            <div class="note problem">
+              <strong>Aqqrue couldn't read this transaction.</strong><br>
+              What came through: <span class="num">${t.rawAmount}</span> · "${
+            t.description
+          }"
+            </div>
+            <div class="save-area">
+              <button class="btn-primary full" type="button" data-action="tell-us">Tell us what this is</button>
+              ${handleLink(t)}
+            </div>
+          </div>
+        `;
+        }
+
+        if (t.special === 'document' && t.documentState !== 'ready')
+          return documentSection(t);
+
+        const lines = t.lines
+          .map((line, index) => lineHtml(t, line, index))
+          .join('');
+        const picking = t.lines.some((line) => line.type === 'pick');
+        const many = t.lines.length > 1;
+        const difference = t.amount - sumLines(t);
+
+        let total = '';
+        if (many) {
+          total =
+            Math.abs(difference) < 0.005
+              ? `<div class="total good" id="lines-total"><span>✓ Adds up to ${money(
+                  t.amount
+                )}</span><span>${money(sumLines(t))}</span></div>`
+              : `<div class="total look" id="lines-total"><span>${money(
+                  Math.abs(difference)
+                )} ${difference > 0 ? 'short' : 'over'}</span><span>${money(
+                  sumLines(t)
+                )} of ${money(t.amount)}</span></div>`;
+        }
+
+        return `
+        <div class="section">
+          <p class="section-label">${linesLabel(t)}</p>
+          ${lines}
+          ${
+            picking
+              ? ''
+              : `
+            <div class="line-actions">
+              <button class="btn-link" type="button" data-action="split">Split transaction</button>
+              <button class="btn-link" type="button" data-action="link-entry">Link existing entry</button>
+            </div>`
+          }
+          <div id="link-chooser"></div>
+          ${total}
+        </div>
+      `;
+      }
+
+      function documentSection(t) {
+        if (t.documentState === 'missing') {
+          return `
+          <div class="section">
+            <div class="note look"><strong>Missing: Gusto payroll register, pay date Nov 15.</strong><br>Aqqrue needs it to split the payroll into wages, taxes, benefits and fees.</div>
+            <div class="save-area">
+              <button class="btn-primary full" type="button" data-action="ask-client">Ask client</button>
+              <p style="text-align:center; margin:12px 0 0"><button class="btn-link small" type="button" data-action="upload">Upload</button></p>
+              ${handleLink(t)}
+            </div>
+          </div>
+        `;
+        }
+        if (t.documentState === 'asked') {
+          return `
+          <div class="section">
+            <div class="note plain">Waiting on client to send the Gusto payroll register · asked just now</div>
+            <p style="margin:12px 0 0; display:flex; gap:16px" class="small">
+              <button class="btn-link" type="button" data-action="remind">Send reminder</button>
+              <button class="btn-link" type="button" data-action="upload">Upload</button>
+            </p>
+            ${handleLink(t)}
+          </div>
+        `;
+        }
+        if (t.documentState === 'received') {
+          return `
+          <div class="section">
+            <div class="note good"><strong>The client sent the payroll register.</strong></div>
+            <div class="attachment" style="margin-top:12px">📄 <span>gusto-payroll-nov15.pdf</span></div>
+            <div class="save-area">
+              <button class="btn-primary full" type="button" data-action="use-file">Use this file</button>
+              ${handleLink(t)}
+            </div>
+          </div>
+        `;
+        }
+        return `
+        <div class="section">
+          <div class="note plain"><span class="spinner"></span>&nbsp; Aqqrue is reading the payroll register…</div>
+        </div>
+      `;
+      }
+
+      function specialNotes(t) {
+        if (t.special === 'unusual') {
+          return `
+          <div class="note look">
+            <strong>Usually $3,000–4,000 · today ${money(t.amount)}</strong>
+            <ul>
+              <li>A big sales day, or two payouts combined</li>
+              <li>Shopify releasing money it held back</li>
+              <li>A Shopify Capital loan, which is money to pay back, not income</li>
+            </ul>
+            <div style="margin-top:6px">Check this payout in Shopify before filing it as Sales.</div>
+          </div>
+        `;
+        }
+        if (t.special === 'duplicate') {
+          return `<div class="note look"><strong>Possible duplicate.</strong> Delta Air for ${money(
+            t.amount
+          )} was entered by hand in QuickBooks on Nov 9. Adding this as new would count it twice.</div>`;
+        }
+        if (t.special === 'closed') {
+          return `
+          <div class="note look"><strong>Dated in a closed month.</strong> Books are locked through Oct 31.</div>
+          <div class="section">
+            <p class="section-label">Where to post it</p>
+            <label class="choice"><input type="radio" name="closed" value="next-month" ${
+              t.closedChoice === 'next-month' ? 'checked' : ''
+            } data-closed="next-month">
+              <span>Post on Nov 1 with a note that it's a late October charge <span class="tag good">Suggested</span></span></label>
+            <label class="choice"><input type="radio" name="closed" value="reopen" ${
+              t.closedChoice === 'reopen' ? 'checked' : ''
+            } data-closed="reopen">
+              <span>Reopen October and post it on Oct 28</span></label>
+          </div>
+        `;
+        }
+        if (t.special === 'question') {
+          return `
+          <div class="note plain">
+            <strong>Waiting on the client · asked 6 days ago</strong><br>
+            "${t.clientMessages[0].text}"
+            <div style="margin-top:8px" id="reminder-area">${
+              t.reminded
+                ? '<span class="muted">Reminder sent just now</span>'
+                : '<button class="btn-link" type="button" data-action="remind">Send reminder</button>'
+            }</div>
+          </div>
+        `;
+        }
+        if (t.special === 'reply') {
+          return `<div class="note good"><strong>Client replied:</strong> "${t.clientMessages[1].text}"</div>`;
+        }
+        return '';
+      }
+
+      function handleLink(t) {
+        if (t.queued || t.handling) return '';
+        return `<p style="text-align:center; margin:12px 0 0"><button class="btn-link small" type="button" data-action="handle-myself">I'll handle this in QuickBooks</button></p>`;
+      }
+
+      function changedNote(t) {
+        if (
+          !isChanged(t) ||
+          !t.suggested ||
+          t.suggested === '[]' ||
+          JSON.parse(t.suggested).some((l) => l.type === 'new' && !l.category)
+        )
+          return '';
+        const history =
+          t.id === 'comcast' ? `: ${t.why.replace(/\.$/, '')}` : '';
+        const warn =
+          t.id === 'comcast' || t.special === 'matches'
+            ? ''
+            : t.reason.startsWith('Filed under') ||
+              t.reason.startsWith('Same amount')
+            ? `<br>This vendor's history points to ${suggestedLabel(t)}.`
+            : '';
+        return `<div class="note look" style="margin:0 0 12px">Aqqrue suggested ${suggestionInWords(
+          t
+        )}${history} · <button class="btn-link small" type="button" data-action="reset">Reset</button>${warn}</div>`;
+      }
+
+      function renderPanel() {
+        const t = find(state.openId);
+        if (!t) return;
+
+        const amount = t.amount === null ? t.rawAmount : money(t.amount);
+        const proposalText =
+          t.special === 'unreadable'
+            ? ''
+            : `
+        <div class="proposal-box">
+          <p class="section-label">Aqqrue proposes</p>
+          <div>${suggestedProposal(t)}</div>
+          <div class="why">${t.why}</div>
+        </div>
+      `;
+
+        const locked = t.queued || t.handling;
+        const saveArea =
+          t.special === 'unreadable' ||
+          (t.special === 'document' && t.documentState !== 'ready')
+            ? ''
+            : `
+        <div class="save-area">
+          ${changedNote(t)}
+          <button class="btn-primary full" type="button" data-action="save" ${
+            isComplete(t) && !locked ? '' : 'disabled'
+          }>
+            ${
+              t.queued
+                ? 'Queued for sync'
+                : t.handling
+                ? 'Handling in QuickBooks'
+                : 'Save and queue for sync'
+            }
+          </button>
+          ${
+            t.queued
+              ? `<p style="text-align:center; margin:12px 0 0"><button class="btn-link small" type="button" data-unqueue="${t.id}">Remove from queue</button></p>`
+              : handleLink(t)
+          }
+        </div>
+      `;
+
+        document.getElementById('panel-scroll').innerHTML = `
+        <div class="panel-head">
+          <div>
+            <h2>${t.description}${
+          t.newVendor ? '<span class="tag new">New vendor</span>' : ''
+        }</h2>
+            <div class="small muted">${t.account} · ${t.date}</div>
+            <div class="panel-amount">${amount}</div>
+          </div>
+          <button class="close" type="button" data-action="close" aria-label="Close">×</button>
+        </div>
+        ${proposalText}
+        ${specialNotes(t)}
+        ${linesSection(t)}
+        ${saveArea}
+      `;
+
+        renderChat();
+      }
+
+      function renderChat() {
+        const t = find(state.openId);
+        const chat = document.getElementById('chat');
+        chat.classList.toggle('open', state.chatOpen);
+
+        document.querySelectorAll('[data-chat-tab]').forEach((tab) => {
+          tab.setAttribute(
+            'aria-selected',
+            tab.dataset.chatTab === state.chatTab
+          );
+        });
+        document
+          .getElementById('client-badge')
+          .classList.toggle('hidden', !t.unreadReply);
+
+        const messages =
+          state.chatTab === 'client' ? t.clientMessages : t.aqqrueMessages;
+        const empty =
+          state.chatTab === 'client'
+            ? '<p class="small muted" style="margin:0 0 8px">No messages with the client about this transaction yet.</p>'
+            : '<p class="small muted" style="margin:0 0 8px">Ask why Aqqrue proposed this, or tell it how to handle this vendor from now on.</p>';
+
+        document.getElementById('chat-body').innerHTML = messages.length
+          ? messages
+              .map(
+                (m) => `
+            <div class="message ${m.from === 'Client' ? 'from-client' : ''}">
+              <span class="who">${m.from}</span>${m.text}
+              ${
+                m.file
+                  ? `<div><span class="file">📄 ${m.file}</span></div>`
+                  : ''
+              }
+            </div>`
+              )
+              .join('')
+          : empty;
+
+        document.getElementById('chat-chips').innerHTML =
+          state.chatTab === 'aqqrue'
+            ? [
+                'Why this category?',
+                'Show past entries',
+                'Ask client about this',
+              ]
+                .map((c) => `<button class="chip" type="button">${c}</button>`)
+                .join('')
+            : '';
+
+        document.getElementById('chat-input').placeholder =
+          state.chatTab === 'client'
+            ? 'Email the client about this conversation'
+            : 'Ask Aqqrue about this transaction…';
+      }
+
+      function openPanel(id) {
+        const t = find(id);
+        const hasClientConversation =
+          t.group === 'waiting' && t.clientMessages.length > 0;
+        state.openId = id;
+        state.chatTab = hasClientConversation ? 'client' : 'aqqrue';
+        state.chatOpen = hasClientConversation;
+        if (hasClientConversation) t.unreadReply = false;
+        document.body.classList.add('panel-open');
+        renderRows();
+        renderPanel();
+        document.getElementById('panel-scroll').scrollTop = 0;
+      }
+
+      function closePanel() {
+        state.openId = null;
+        document.body.classList.remove('panel-open');
+        renderRows();
+      }
+
+      function queue(t) {
+        t.queued = true;
+        t.selected = false;
+      }
+
+      let toastTimer;
+      function showToast(text) {
+        const toast = document.getElementById('toast');
+        toast.textContent = text;
+        toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove('show'), 3200);
+      }
+
+      function startReadingDocument(t) {
+        t.documentState = 'reading';
+        renderAll();
+        setTimeout(() => {
+          t.documentState = 'ready';
+          t.lines = [
+            newLine('Wages', 14200.0),
+            newLine('Payroll taxes', 2650.0),
+            newLine('Benefits', 1450.0),
+            newLine('Payroll fees', 150.0),
+          ];
+          t.suggested = JSON.stringify(t.lines);
+          t.status = { kind: 'good', text: 'Ready' };
+          t.reason = 'Split using the payroll register';
+          renderAll();
+        }, 2000);
+      }
+
+      document.addEventListener('click', (event) => {
+        const tab = event.target.closest('[data-tab]');
+        if (tab) {
+          state.tab = tab.dataset.tab;
+          const open = find(state.openId);
+          if (open && !rowsIn(state.tab).includes(open)) closePanel();
+          renderTabs();
+          renderRows();
+          renderFocusBar();
+          return;
+        }
+
+        const unqueue = event.target.closest('[data-unqueue]');
+        if (unqueue) {
+          const target = find(unqueue.dataset.unqueue);
+          target.queued = false;
+          renderAll();
+          showToast(
+            `Moved back to ${groups.find((g) => g.id === target.group).label}`
+          );
+          return;
+        }
+
+        if (event.target.matches('[data-select]')) return;
+        if (event.target.closest('.col-check')) return;
+
+        const row = event.target.closest('[data-open]');
+        if (row) {
+          openPanel(row.dataset.open);
+          return;
+        }
+
+        const chatTab = event.target.closest('[data-chat-tab]');
+        if (chatTab) {
+          const sameTab = state.chatTab === chatTab.dataset.chatTab;
+          state.chatTab = chatTab.dataset.chatTab;
+          state.chatOpen = !(sameTab && state.chatOpen);
+          if (state.chatTab === 'client')
+            find(state.openId).unreadReply = false;
+          renderChat();
+          return;
+        }
+
+        const button = event.target.closest('[data-action]');
+        if (!button) return;
+        const t = find(state.openId);
+
+        switch (button.dataset.action) {
+          case 'close':
+            closePanel();
+            break;
+
+          case 'save':
+            queue(t);
+            closePanel();
+            renderAll();
+            showToast(`${t.description} queued for sync`);
+            break;
+
+          case 'reset':
+            if (t.special === 'matches') {
+              t.lines = [linkLine(t.suggestedPick)];
+            } else {
+              t.lines = JSON.parse(t.suggested);
+            }
+            renderAll();
+            break;
+
+          case 'split': {
+            const remaining = Math.round((t.amount - sumLines(t)) * 100) / 100;
+            t.lines.push(newLine('', remaining));
+            renderAll();
+            break;
+          }
+
+          case 'link-entry':
+            document.getElementById('link-chooser').innerHTML = `
+            <div class="section">
+              <p class="section-label">Link an existing entry</p>
+              ${openEntries
+                .filter((e) => !t.lines.some((l) => l.entryId === e.id))
+                .map(
+                  (e) => `
+                <label class="candidate" data-add-link="${e.id}">
+                  <span>🔗</span>
+                  <span><span class="line-link-title">${
+                    e.title
+                  }</span><span class="line-link-meta">${e.meta}</span></span>
+                  <span class="line-amount">${money(e.amount)}</span>
+                </label>`
+                )
+                .join('')}
+            </div>
+          `;
+            break;
+
+          case 'change-match':
+            t.lines = [{ type: 'pick', picked: t.lines[0].entryId }];
+            renderAll();
+            break;
+
+          case 'neither':
+            t.lines = [newLine('', t.amount)];
+            renderAll();
+            break;
+
+          case 'ask-client':
+            t.documentState = 'asked';
+            t.status = { kind: 'look', text: 'Waiting on client' };
+            t.reason = 'Asked the client for the payroll register';
+            t.clientMessages.push({
+              from: 'You',
+              text: 'Could you send the Gusto payroll register for the Nov 15 pay date?',
+            });
+            renderAll();
+            setTimeout(() => {
+              if (t.documentState !== 'asked') return;
+              t.documentState = 'received';
+              t.status = { kind: 'good', text: 'Reply received' };
+              t.reason = 'Client sent the payroll register';
+              t.unreadReply = true;
+              t.clientMessages.push({
+                from: 'Client',
+                text: 'Here you go.',
+                file: 'gusto-payroll-nov15.pdf',
+              });
+              showToast('Client sent gusto-payroll-nov15.pdf');
+              renderAll();
+            }, 5000);
+            break;
+
+          case 'remind':
+            t.reminded = true;
+            if (t.special === 'document') {
+              showToast('Reminder sent to the client');
+            } else {
+              t.status = { kind: 'look', text: 'Reminder sent' };
+              t.clientMessages.push({
+                from: 'You',
+                text: 'Just a reminder about the question above.',
+              });
+            }
+            renderAll();
+            break;
+
+          case 'upload':
+            document.getElementById('file-input').click();
+            break;
+
+          case 'use-file':
+            t.unreadReply = false;
+            startReadingDocument(t);
+            break;
+
+          case 'tell-us':
+            state.chatTab = 'aqqrue';
+            state.chatOpen = true;
+            renderChat();
+            document.getElementById('chat-input').placeholder =
+              'Describe this transaction, e.g. "office rent paid in India"…';
+            document.getElementById('chat-input').focus();
+            break;
+
+          case 'handle-myself':
+            t.handling = true;
+            closePanel();
+            renderAll();
+            showToast('Marked as handling in QuickBooks');
+            break;
+        }
+      });
+
+      document.addEventListener('click', (event) => {
+        const add = event.target.closest('[data-add-link]');
+        if (!add) return;
+        const t = find(state.openId);
+        t.lines.push(linkLine(add.dataset.addLink));
+        renderAll();
+      });
+
+      document.addEventListener('change', (event) => {
+        const t = find(state.openId);
+
+        if (event.target.matches('[data-select]')) {
+          find(event.target.dataset.select).selected = event.target.checked;
+          renderRows();
+          return;
+        }
+
+        if (event.target.id === 'select-all') {
+          transactions
+            .filter((x) => x.group === 'ready' && !x.queued)
+            .forEach((x) => {
+              x.selected = event.target.checked;
+            });
+          renderRows();
+          return;
+        }
+
+        if (event.target.id === 'file-input') {
+          if (t && event.target.files.length) startReadingDocument(t);
+          event.target.value = '';
+          return;
+        }
+
+        if (!t) return;
+
+        if (t.queued && event.target.closest('#panel')) {
+          t.queued = false;
+          showToast(
+            `Edited, so it's no longer queued · back in ${
+              groups.find((g) => g.id === t.group).label
+            }`
+          );
+        }
+
+        if (event.target.matches('[data-line-category]')) {
+          t.lines[Number(event.target.dataset.lineCategory)].category =
+            event.target.value;
+          renderAll();
+        }
+
+        if (event.target.matches('[data-line-amount]')) {
+          t.lines[Number(event.target.dataset.lineAmount)].amount =
+            Number(event.target.value) || 0;
+          renderAll();
+        }
+
+        if (event.target.matches('[data-pick]')) {
+          t.lines = [linkLine(event.target.dataset.pick)];
+          renderAll();
+        }
+
+        if (event.target.matches('[data-closed]')) {
+          t.closedChoice = event.target.dataset.closed;
+          renderPanel();
+        }
+      });
+
+      document.addEventListener('click', (event) => {
+        const remove = event.target.closest('[data-remove-line]');
+        if (!remove) return;
+        const t = find(state.openId);
+        if (t.lines.length > 1)
+          t.lines.splice(Number(remove.dataset.removeLine), 1);
+        renderAll();
+      });
+
+      document
+        .getElementById('queue-selected')
+        .addEventListener('click', () => {
+          const selected = transactions.filter((t) => t.selected && !t.queued);
+          selected.forEach(queue);
+          renderAll();
+          showToast(`${selected.length} transactions queued for sync`);
+        });
+
+      const chatInput = document.getElementById('chat-input');
+
+      function sendChatMessage() {
+        if (!chatInput.value.trim()) return;
+        const t = find(state.openId);
+        const text = chatInput.value.trim();
+        if (state.chatTab === 'client') {
+          t.clientMessages.push({ from: 'You', text });
+        } else {
+          t.aqqrueMessages.push({ from: 'You', text });
+          t.aqqrueMessages.push({
+            from: 'Aqqrue',
+            text: 'Got it. In the full product, Aqqrue would answer here and suggest changes for you to confirm.',
+          });
+        }
+        chatInput.value = '';
+        renderChat();
+        const body = document.getElementById('chat-body');
+        body.scrollTop = body.scrollHeight;
+      }
+
+      chatInput.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') sendChatMessage();
+      });
+      document
+        .getElementById('chat-send')
+        .addEventListener('click', sendChatMessage);
+
+      const BASELINE_SECONDS = 15;
+      const focus = {
+        ids: [],
+        index: 0,
+        history: [],
+        busy: false,
+        shownAt: 0,
+        seconds: {},
+      };
+
+      const tour = {
+        active: false,
+        step: 0,
+        seen: false,
+        pendingIds: null,
+        busy: false,
+      };
+
+      const tourSamples = {
+        routine: {
+          id: 'tour-notion',
+          vendorName: 'Notion',
+          description: 'NOTION LABS',
+          account: 'Visa',
+          date: 'Nov 4',
+          amount: 10.0,
+          history: 9,
+          lines: [newLine('Software', 10.0)],
+        },
+        unusual: {
+          id: 'tour-fedex',
+          vendorName: 'FedEx',
+          description: 'FEDEX 7731',
+          account: 'Visa',
+          date: 'Nov 9',
+          amount: 412.0,
+          history: 15,
+          unusualHint: 'Usually $11–48 · today $412.00',
+          lines: [newLine('Postage', 412.0)],
+        },
+      };
+
+      const tourSteps = [
+        {
+          intro: true,
+          key: ' ',
+          keyLabel: 'Space',
+          done: "Let's go",
+          leave: null,
+        },
+        {
+          sample: 'routine',
+          key: ' ',
+          keyLabel: 'Space',
+          text: 'Looks right? Press',
+          after: 'to queue it.',
+          hint: 'Queued transactions wait on the sync page until you send them to QuickBooks.',
+          done: '✓ Queued',
+          leave: 'approve',
+        },
+        {
+          sample: 'unusual',
+          key: 'f',
+          keyLabel: 'F',
+          text: 'Something look off? Press',
+          after: 'to flag it.',
+          hint: 'Flagged transactions move to Take a look, so you can check them properly later.',
+          done: '⚑ Flagged for a closer look',
+          leave: 'skip',
+        },
+        {
+          sample: 'unusual',
+          key: 'z',
+          keyLabel: 'Z',
+          text: 'Changed your mind? Press',
+          after: 'to undo.',
+          hint: 'Undo steps back through what you just did, one action at a time.',
+          done: '↩ Undone · FedEx is back',
+          leave: null,
+          restores: true,
+        },
+      ];
+
+      function startTour(ids) {
+        tour.active = true;
+        tour.step = 0;
+        tour.pendingIds = ids;
+        if (state.openId) closePanel();
+        if (document.activeElement) document.activeElement.blur();
+        document.body.classList.add('focus-on');
+        renderTour();
+      }
+
+      function finishTour() {
+        tour.active = false;
+        tour.seen = true;
+        startFocus(tour.pendingIds);
+      }
+
+      function tourKeyButton(step) {
+        return `<button class="coach-key" type="button" data-tour-key="${step.key}">${step.keyLabel}</button>`;
+      }
+
+      function renderTour() {
+        const total = tourSteps.length;
+        document.getElementById('focus-keys').classList.add('hidden');
+        document.getElementById('focus-count').textContent = 'Quick tour';
+        const lessons = total - 1;
+        document.getElementById('focus-tally').textContent =
+          tour.step < total ? `Step ${tour.step} of ${lessons}` : 'Ready';
+        document.getElementById('focus-fill').style.width = `${
+          (Math.min(tour.step, total) / total) * 100
+        }%`;
+
+        if (tourSteps[tour.step] && tourSteps[tour.step].intro) {
+          const count = (tour.pendingIds || activeIn('ready').map((t) => t.id))
+            .length;
+          document.getElementById('focus-tally').textContent = 'Intro';
+          document.getElementById('focus-stage').innerHTML = `
+          <div class="focus-stage-wrap">
+            <article class="ticket tour-intro">
+              <p class="done-eyebrow">⚡ Focus mode</p>
+              <h2>Clear the routine in minutes, not hours</h2>
+              <p class="muted" style="margin:0">One transaction at a time, three keys, no mouse. Approve what looks right, flag what doesn't, and save your attention for the ${
+                count > 1 ? 'few' : 'one'
+              } that need it.</p>
+              <div class="tour-keys">
+                <span><kbd>Space</kbd> Queue</span>
+                <span><kbd>F</kbd> Flag</span>
+                <span><kbd>Z</kbd> Undo</span>
+              </div>
+            </article>
+            <div class="coach" style="margin:18px 0 0">
+              <p class="coach-text">Press <button class="coach-key" type="button" data-tour-key=" ">Space</button> for a 30-second tour</p>
+            </div>
+            <button class="tour-skip" type="button" data-tour-skip>Skip the tour</button>
+          </div>
+        `;
+          return;
+        }
+
+        if (tour.step >= total) {
+          document.getElementById('focus-stage').innerHTML = `
+          <div class="focus-stage-wrap">
+            <div class="coach">
+              <span class="coach-step">That's all</span>
+              <p class="coach-text">Press <button class="coach-key" type="button" data-tour-key=" ">Space</button> to start focus mode.</p>
+            </div>
+            <article class="ticket tour-ready">
+              <h2>${
+                (tour.pendingIds || activeIn('ready').map((t) => t.id)).length
+              } transactions are ready</h2>
+              <p class="muted" style="margin:0">Three keys are all you need.</p>
+              <div class="tour-keys">
+                <span><kbd>Space</kbd> Queue</span>
+                <span><kbd>F</kbd> Flag</span>
+                <span><kbd>Z</kbd> Undo</span>
+              </div>
+            </article>
+          </div>
+        `;
+          return;
+        }
+
+        const step = tourSteps[tour.step];
+        document.getElementById('focus-stage').innerHTML = `
+        <div class="focus-stage-wrap">
+          <div class="coach">
+            <span class="coach-step">Step ${tour.step} of ${total - 1}</span>
+            <p class="coach-text">${step.text} ${tourKeyButton(step)} ${
+          step.after
+        }<span class="hint">${step.hint}</span></p>
+          </div>
+          ${
+            step.restores
+              ? `<div class="tour-moved" id="tour-moved">⚑ FedEx · $412.00 was flagged and moved to Take a look</div>`
+              : ticketHtml(tourSamples[step.sample])
+          }
+          <button class="tour-skip" type="button" data-tour-skip>Skip the tour</button>
+        </div>
+      `;
+      }
+
+      function tourKey(key) {
+        if (tour.busy) return;
+        const total = tourSteps.length;
+
+        if (tour.step >= total) {
+          if (key === ' ') finishTour();
+          else flash('Press Space to start');
+          return;
+        }
+
+        const step = tourSteps[tour.step];
+        if (key !== step.key) {
+          flash(`Try pressing ${step.keyLabel}`);
+          return;
+        }
+
+        flash(step.done);
+        const ticket = document.getElementById('ticket');
+        if (step.leave && ticket) {
+          tour.busy = true;
+          ticket.classList.add(`leave-${step.leave}`);
+          setTimeout(() => {
+            tour.busy = false;
+            tour.step += 1;
+            renderTour();
+          }, 450);
+        } else if (step.restores) {
+          tour.busy = true;
+          const moved = document.getElementById('tour-moved');
+          if (moved) {
+            moved.outerHTML = ticketHtml(tourSamples[step.sample]);
+            document.getElementById('ticket').classList.add('arrive');
+          }
+          setTimeout(() => {
+            tour.busy = false;
+            tour.step += 1;
+            renderTour();
+          }, 1300);
+        } else {
+          tour.step += 1;
+          renderTour();
+        }
+      }
+
+      function startFocus(ids) {
+        if (!tour.seen && !tour.active) return startTour(ids);
+        focus.ids = ids || activeIn('ready').map((t) => t.id);
+        if (!focus.ids.length) {
+          showToast('Nothing ready to review');
+          return;
+        }
+        focus.index = 0;
+        focus.history = [];
+        focus.seconds = {};
+        if (state.openId) closePanel();
+        if (document.activeElement) document.activeElement.blur();
+        document.body.classList.add('focus-on');
+        renderFocus();
+      }
+
+      function exitFocus() {
+        tour.active = false;
+        document.body.classList.remove('focus-on');
+        renderAll();
+      }
+
+      function recordTime(id) {
+        const elapsed = Math.min(
+          (performance.now() - focus.shownAt) / 1000,
+          60
+        );
+        focus.seconds[id] = (focus.seconds[id] || 0) + elapsed;
+      }
+
+      function focusTally() {
+        const ids = new Set(focus.ids);
+        const inRun = transactions.filter((t) => ids.has(t.id));
+        const queued = inRun.filter((t) => t.queued).length;
+        const flagged = inRun.filter((t) => t.flagged && !t.queued).length;
+        const skipped = inRun.filter(
+          (t) =>
+            !t.queued &&
+            !t.flagged &&
+            focus.history.some((h) => h.id === t.id && h.action === 'skip')
+        ).length;
+        return { queued, flagged, skipped };
+      }
+
+      function remainingWork() {
+        return ['ready', 'look', 'waiting', 'failed']
+          .map((id) => ({ id, count: activeIn(id).length }))
+          .filter((group) => group.count > 0);
+      }
+
+      function formatDuration(seconds) {
+        const total = Math.round(seconds);
+        if (total < 60) return `${total} s`;
+        const minutes = Math.floor(total / 60);
+        const rest = total % 60;
+        return rest ? `${minutes} min ${rest} s` : `${minutes} min`;
+      }
+
+      function ticketHtml(t) {
+        const proposalText = proposalFromLines(t.lines);
+        const ticketState = t.queued
+          ? '<span class="pill good ticket-state">Queued</span>'
+          : t.flagged
+          ? '<span class="pill look ticket-state">Flagged</span>'
+          : focus.history.some((h) => h.id === t.id && h.action === 'skip')
+          ? '<span class="pill inactive ticket-state">Skipped</span>'
+          : '';
+        const why = t.unusualHint
+          ? `Filed under ${t.lines[0].category} ${t.history} times, but never this much.`
+          : t.history
+          ? `Same as last time · filed under ${t.lines[0].category} ${t.history} times`
+          : t.why;
+
+        return `
+        <article class="ticket" id="ticket">
+          <div class="ticket-head">
+            <span class="ticket-vendor">${t.vendorName || t.description}</span>
+            <span class="ticket-amount">${money(t.amount)}</span>
+          </div>
+          ${
+            t.unusualHint
+              ? `<div class="ticket-diff">⚠ ${t.unusualHint}</div>`
+              : ''
+          }
+          <div class="ticket-proposal"><span class="label">Aqqrue proposes</span>${proposalText}</div>
+          <div class="ticket-why">${why}</div>
+          <div class="ticket-meta">${ticketState}${t.account} · ${t.date} · ${
+          t.description
+        }</div>
+        </article>
+      `;
+      }
+
+      function confettiHtml() {
+        const colors = ['#256147', '#6fe6b0', '#d39a1c', '#9ef050', '#1d4f38'];
+        return Array.from({ length: 28 }, (_, i) => {
+          const left = (i * 37) % 100;
+          const delay = (i % 7) * 0.08;
+          const color = colors[i % colors.length];
+          return `<span style="left:${left}%; background:${color}; animation-delay:${delay}s"></span>`;
+        }).join('');
+      }
+
+      function doneHtml() {
+        const { queued, flagged, skipped } = focusTally();
+        const queuedIds = focus.ids.filter((id) => find(id).queued);
+        const yourSeconds = queuedIds.reduce(
+          (sum, id) => sum + (focus.seconds[id] || 0),
+          0
+        );
+        const handSeconds = queuedIds.length * BASELINE_SECONDS;
+        const savedSeconds = Math.max(handSeconds - yourSeconds, 0);
+        const faster =
+          yourSeconds > 0
+            ? Math.max(1, Math.round(handSeconds / yourSeconds))
+            : null;
+
+        const actions = `<button class="btn-primary" type="button" data-focus="exit">Done</button>`;
+
+        const headline = queued
+          ? `<p class="done-eyebrow">🎉 All ${focus.ids.length} reviewed</p>
+           <p class="done-saved">~${formatDuration(savedSeconds)} saved</p>
+           <p class="done-sub">You cleared ${queued} transactions in ${formatDuration(
+              yourSeconds
+            )}. By hand, that's about ${formatDuration(handSeconds)}.</p>
+           ${
+             faster
+               ? `<span class="faster" style="margin-top:14px">${faster}× faster than doing it by hand</span>`
+               : ''
+           }`
+          : `<p class="done-eyebrow">All ${focus.ids.length} reviewed</p>
+           <p class="done-sub" style="margin-top:8px">Nothing was queued this time.</p>`;
+
+        return `
+        <article class="ticket done">
+          ${queued ? `<div class="confetti">${confettiHtml()}</div>` : ''}
+          ${headline}
+          <div class="done-stats">
+            <span><strong>${queued}</strong><span class="small muted">Queued</span></span>
+            <span><strong>${flagged}</strong><span class="small muted">Flagged</span></span>
+          </div>
+          <div class="done-actions">${actions}</div>
+          ${
+            queued
+              ? `<p class="done-note">Estimate: about ${BASELINE_SECONDS} s per transaction by hand, compared with your time on each ticket here.</p>`
+              : ''
+          }
+        </article>
+      `;
+      }
+
+      function renderFocus() {
+        const total = focus.ids.length;
+        const finished = focus.index >= total;
+        const { queued, flagged, skipped } = focusTally();
+
+        document.getElementById('focus-count').textContent = finished
+          ? `${total} of ${total}`
+          : `${focus.index + 1} of ${total}`;
+        document.getElementById('focus-fill').style.width = `${
+          (Math.min(focus.index, total) / total) * 100
+        }%`;
+        document.getElementById(
+          'focus-tally'
+        ).textContent = `Queued ${queued} · Flagged ${flagged}`;
+        document
+          .getElementById('focus-keys')
+          .classList.toggle('hidden', finished);
+        document.getElementById('focus-stage').innerHTML = finished
+          ? doneHtml()
+          : ticketHtml(find(focus.ids[focus.index]));
+        focus.shownAt = performance.now();
+
+        document
+          .querySelector('.focus-top')
+          .classList.toggle('hidden', finished);
+
+        renderTabs();
+        renderRows();
+        renderQueueBar();
+        renderFocusBar();
+      }
+
+      let flashTimer;
+      function flash(text) {
+        const el = document.getElementById('focus-flash');
+        el.textContent = text;
+        clearTimeout(flashTimer);
+        flashTimer = setTimeout(() => {
+          el.textContent = '';
+        }, 900);
+      }
+
+      function moveTicket(direction, then) {
+        const ticket = document.getElementById('ticket');
+        if (!ticket || focus.busy) return;
+        focus.busy = true;
+        ticket.classList.add(`leave-${direction}`);
+        setTimeout(() => {
+          then();
+          focus.busy = false;
+          renderFocus();
+        }, 160);
+      }
+
+      function unflag(t, previous) {
+        t.flagged = false;
+        t.group = previous.group;
+        t.status = previous.status;
+        t.reason = previous.reason;
+      }
+
+      function focusAction(action) {
+        const current = find(focus.ids[focus.index]);
+
+        if (action === 'exit') return exitFocus();
+        if (action === 'to-list') {
+          const next = remainingWork()[0];
+          exitFocus();
+          if (next) {
+            state.tab = next.id;
+            renderAll();
+          }
+          return;
+        }
+        if (action === 'review-skipped') {
+          const skipped = [
+            ...new Set(
+              focus.history.filter((h) => h.action === 'skip').map((h) => h.id)
+            ),
+          ].filter((id) => !find(id).queued && !find(id).flagged);
+          return startFocus(skipped);
+        }
+        if (action === 'undo') {
+          const last = focus.history.pop();
+          if (!last) return flash('Nothing to undo');
+          const t = find(last.id);
+          if (last.action === 'approve') t.queued = false;
+          if (last.action === 'flag') unflag(t, last.previous);
+          focus.index = focus.ids.indexOf(last.id);
+          flash('Undone');
+          return renderFocus();
+        }
+        if (action === 'back') {
+          if (focus.index === 0) return;
+          return moveTicket('back', () => {
+            focus.index -= 1;
+          });
+        }
+        if (!current) return;
+
+        if (action === 'approve') {
+          if (current.flagged)
+            unflag(
+              current,
+              focus.history.find(
+                (h) => h.id === current.id && h.action === 'flag'
+              ).previous
+            );
+          if (!current.queued) {
+            recordTime(current.id);
+            current.queued = true;
+            focus.history.push({ id: current.id, action: 'approve' });
+          }
+          flash(`✓ ${current.vendorName || current.description} queued`);
+          return moveTicket('approve', () => {
+            focus.index += 1;
+          });
+        }
+        if (action === 'flag') {
+          if (!current.flagged && !current.queued) {
+            focus.history.push({
+              id: current.id,
+              action: 'flag',
+              previous: {
+                group: current.group,
+                status: current.status,
+                reason: current.reason,
+              },
+            });
+            current.flagged = true;
+            current.group = 'look';
+            current.status = { kind: 'look', text: 'Flagged by you' };
+            current.reason = 'You flagged this for a closer look';
+          }
+          flash('⚑ Moved to Take a look');
+          return moveTicket('skip', () => {
+            focus.index += 1;
+          });
+        }
+        if (action === 'skip') {
+          recordTime(current.id);
+          focus.history.push({ id: current.id, action: 'skip' });
+          flash('Skipped · stays in Ready to approve');
+          return moveTicket('skip', () => {
+            focus.index += 1;
+          });
+        }
+        if (action === 'details') {
+          exitFocus();
+          state.tab = current.queued ? 'queued' : current.group;
+          renderAll();
+          openPanel(current.id);
+        }
+      }
+
+      document.getElementById('focus').addEventListener('click', (event) => {
+        const tourButton = event.target.closest('[data-tour-key]');
+        if (tourButton) {
+          tourButton.blur();
+          tourKey(tourButton.dataset.tourKey);
+          return;
+        }
+        if (event.target.closest('[data-tour-skip]')) {
+          tour.step = tourSteps.length;
+          renderTour();
+          return;
+        }
+        const button = event.target.closest('[data-focus]');
+        if (button) focusAction(button.dataset.focus);
+      });
+
+      document
+        .getElementById('start-focus')
+        .addEventListener('click', () => startFocus());
+
+      document.addEventListener('keydown', (event) => {
+        const typing = ['INPUT', 'SELECT', 'TEXTAREA'].includes(
+          document.activeElement.tagName
+        );
+        const inFocus = document.body.classList.contains('focus-on');
+
+        if (inFocus && tour.active) {
+          if (event.key === 'Escape') {
+            event.preventDefault();
+            return exitFocus();
+          }
+          const key = event.key === ' ' ? ' ' : event.key.toLowerCase();
+          if (key.length === 1) {
+            event.preventDefault();
+            tourKey(key);
+          }
+          return;
+        }
+
+        if (inFocus) {
+          const keys = { ' ': 'approve', f: 'flag', z: 'undo', Escape: 'exit' };
+          const action =
+            keys[
+              event.key === ' '
+                ? ' '
+                : event.key.length === 1
+                ? event.key.toLowerCase()
+                : event.key
+            ];
+          if (action) {
+            event.preventDefault();
+            focusAction(action);
+          }
+          return;
+        }
+
+        if (typing) return;
+        if (event.key.toLowerCase() === 'f' && state.tab === 'ready')
+          startFocus();
+        if (event.key === 'Escape' && state.openId) closePanel();
+      });
+
+      state.visaFetched = true;
+
+      renderAll();
+      function buildLights() {
+        const count = Math.ceil(window.innerWidth / 28);
+        document.getElementById('lights').innerHTML = Array.from(
+          { length: count },
+          () => '<span></span>'
+        ).join('');
+      }
+
+      function buildSnow() {
+        const flakes = ['❄', '❅', '❆', '•'];
+        document.getElementById('snow').innerHTML = Array.from(
+          { length: 40 },
+          (_, i) => {
+            const left = (i * 53) % 100;
+            const size = 8 + ((i * 7) % 12);
+            const duration = 8 + ((i * 3) % 10);
+            const delay = -((i * 1.7) % 16);
+            const opacity = 0.35 + (i % 5) * 0.12;
+            return `<span style="left:${left}%; font-size:${size}px; opacity:${opacity}; animation-duration:${duration}s; animation-delay:${delay}s">${
+              flakes[i % flakes.length]
+            }</span>`;
+          }
+        ).join('');
+      }
+
+      function applyTheme(next) {
+        document.body.dataset.theme = next;
+        document.querySelectorAll('[data-theme-choice]').forEach((button) => {
+          button.setAttribute(
+            'aria-pressed',
+            button.dataset.themeChoice === next
+          );
+        });
+        if (next === 'christmas') {
+          buildLights();
+          buildSnow();
+        }
+      }
+
+      document.querySelectorAll('[data-theme-choice]').forEach((button) => {
+        button.addEventListener('click', () =>
+          applyTheme(button.dataset.themeChoice)
+        );
+      });
+
+      window.addEventListener('resize', () => {
+        if (document.body.dataset.theme === 'christmas') buildLights();
+      });
+
+      let savedTheme = 'default';
+
+      applyTheme(savedTheme);
+    </script>
+  </body>
+</html>
