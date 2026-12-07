@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Import · Aqqrue prototype</title>
+
+    <style>
+      :root {
+        --white: #ffffff;
+        --paper: #fafaf9;
+        --paper-2: #efefea;
+        --line: #e5e5e5;
+        --ink: #0a0a0a;
+        --ink-muted: #555555;
+
+        --forest-700: #256147;
+        --forest-800: #1d4f38;
+        --forest-50: #e9f5eb;
+
+        --good-text: #256147;
+        --good-bg: #e9f5eb;
+        --good-dot: #256147;
+        --look-text: #8a5a00;
+        --look-bg: #fdf3dc;
+        --look-dot: #d39a1c;
+        --problem-text: #b3362f;
+        --problem-bg: #fdecea;
+        --problem-dot: #d9534f;
+
+        --font-sans: 'Avenir Next', 'AvenirNext-Regular', Avenir, -apple-system,
+          BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+          sans-serif;
+        --text-xs: 12px;
+        --text-sm: 14px;
+        --text-base: 16px;
+        --radius: 0.375rem;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: var(--font-sans);
+        font-size: var(--text-sm);
+        line-height: 1.45;
+        color: var(--ink);
+        background: var(--paper);
+      }
+
+      .muted {
+        color: var(--ink-muted);
+      }
+      .small {
+        font-size: var(--text-xs);
+      }
+      .num {
+        font-variant-numeric: tabular-nums;
+      }
+
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        height: 56px;
+        padding: 0 24px;
+        background: var(--white);
+        border-bottom: 1px solid var(--line);
+      }
+
+      .client-name {
+        font-weight: 600;
+      }
+      .client-name .muted {
+        font-weight: 400;
+        margin-left: 8px;
+      }
+
+      .steps {
+        display: flex;
+        gap: 4px;
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      .steps a {
+        display: block;
+        padding: 6px 14px;
+        border-radius: var(--radius);
+        color: var(--ink-muted);
+        text-decoration: none;
+      }
+      .steps a .step-number {
+        margin-right: 6px;
+      }
+      .steps a[aria-current='page'] {
+        background: var(--forest-50);
+        color: var(--forest-700);
+        font-weight: 600;
+      }
+
+      .bell {
+        justify-self: end;
+        width: 32px;
+        height: 32px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--white);
+        cursor: pointer;
+        font-size: 15px;
+      }
+
+      main {
+        max-width: 1040px;
+        margin: 0 auto;
+        padding: 32px 24px 96px;
+      }
+
+      .page-header h1 {
+        margin: 0 0 4px;
+        font-size: 22px;
+        font-weight: 600;
+      }
+      .page-header p {
+        margin: 0;
+      }
+
+      .summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin: 16px 0 0;
+        padding: 14px 16px;
+        background: var(--white);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+      }
+      .summary-text {
+        font-size: var(--text-base);
+      }
+
+      .btn-primary {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        height: 36px;
+        padding: 0 16px;
+        border: 0;
+        border-radius: var(--radius);
+        background: var(--forest-700);
+        color: var(--white);
+        font: inherit;
+        font-weight: 600;
+        text-decoration: none;
+        white-space: nowrap;
+        cursor: pointer;
+      }
+      .btn-primary:hover {
+        background: var(--forest-800);
+      }
+      .btn-primary[aria-disabled='true'] {
+        background: var(--paper-2);
+        color: var(--ink-muted);
+        pointer-events: none;
+      }
+
+      .btn-link {
+        padding: 0;
+        border: 0;
+        background: none;
+        color: var(--ink);
+        font: inherit;
+        text-decoration: underline dotted;
+        text-underline-offset: 3px;
+        cursor: pointer;
+      }
+      .btn-link:hover {
+        color: var(--forest-700);
+      }
+
+      a:focus-visible,
+      button:focus-visible {
+        outline: 2px solid var(--forest-700);
+        outline-offset: 2px;
+      }
+
+      .cards {
+        margin-top: 24px;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+      }
+
+      .card-ornament {
+        position: absolute;
+        top: -14px;
+        right: 14px;
+        display: none;
+        font-size: 22px;
+        line-height: 1;
+      }
+      body[data-theme='christmas'] .card-ornament {
+        display: block;
+      }
+
+      .card {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        min-height: 210px;
+        padding: 16px;
+        background: var(--white);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+      }
+
+      .card-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+      }
+      .card-title {
+        font-size: var(--text-base);
+        font-weight: 600;
+      }
+
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: var(--text-xs);
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .pill::before {
+        content: '';
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: currentColor;
+      }
+      .pill.checking {
+        background: var(--paper-2);
+        color: var(--ink-muted);
+      }
+      .pill.good {
+        background: var(--good-bg);
+        color: var(--good-text);
+      }
+      .pill.look {
+        background: var(--look-bg);
+        color: var(--look-text);
+      }
+      .pill.problem {
+        background: var(--problem-bg);
+        color: var(--problem-text);
+      }
+
+      .count {
+        font-size: 28px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        line-height: 1.1;
+      }
+      .count .of {
+        font-size: var(--text-base);
+        font-weight: 400;
+        color: var(--ink-muted);
+      }
+
+      .card-message {
+        margin: 0;
+      }
+      .card-message.look {
+        color: var(--look-text);
+      }
+      .card-message.problem {
+        color: var(--problem-text);
+      }
+
+      .facts {
+        margin: auto 0 0;
+        padding: 12px 0 0;
+        border-top: 1px solid var(--line);
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 4px 12px;
+        font-size: var(--text-xs);
+      }
+      .facts dt {
+        color: var(--ink-muted);
+      }
+      .facts dd {
+        margin: 0;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      .facts .dot {
+        display: inline-block;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        margin-right: 6px;
+        vertical-align: middle;
+      }
+      .dot.good {
+        background: var(--good-dot);
+      }
+      .dot.problem {
+        background: var(--problem-dot);
+      }
+
+      .card-actions {
+        min-height: 20px;
+      }
+
+      .spinner {
+        display: inline-block;
+        width: 12px;
+        height: 12px;
+        border: 2px solid var(--line);
+        border-top-color: var(--ink-muted);
+        border-radius: 50%;
+        vertical-align: -2px;
+        animation: spin 0.8s linear infinite;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      .skeleton {
+        height: 28px;
+        width: 60%;
+        border-radius: var(--radius);
+        background: var(--paper-2);
+      }
+
+      .bottombar {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 16px;
+        height: 52px;
+        padding: 0 24px;
+        background: var(--white);
+        border-top: 1px solid var(--line);
+      }
+      .christmas-only {
+        display: none;
+      }
+      body[data-theme='christmas'] .christmas-only {
+        display: inline;
+      }
+
+      .topbar-right {
+        justify-self: end;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .topbar-right .bell {
+        justify-self: auto;
+      }
+
+      .theme-toggle {
+        display: inline-flex;
+        padding: 3px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: var(--paper);
+      }
+      .theme-toggle button {
+        height: 26px;
+        padding: 0 12px;
+        border: 0;
+        border-radius: 999px;
+        background: none;
+        color: var(--ink-muted);
+        font: inherit;
+        font-size: var(--text-xs);
+        cursor: pointer;
+      }
+      .theme-toggle button[aria-pressed='true'] {
+        background: var(--white);
+        color: var(--ink);
+        font-weight: 600;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+      }
+
+      body[data-theme='christmas'] {
+        --white: #fffdf7;
+        --paper: #f6f1e7;
+        --paper-2: #ece4d4;
+        --line: #e3d8c3;
+        --ink: #1b1a17;
+        --ink-muted: #5c564b;
+        --forest-700: #1f5a3a;
+        --forest-800: #154129;
+        --forest-50: #e4f0e6;
+        --good-text: #1f5a3a;
+        --good-bg: #e4f0e6;
+      }
+      body[data-theme='christmas'] .topbar {
+        background: #123524;
+        color: #fdf6e3;
+        border-bottom-color: #123524;
+      }
+      body[data-theme='christmas'] .client-name .muted {
+        color: #cfe3d4;
+      }
+      body[data-theme='christmas'] .steps a {
+        color: #cfe3d4;
+      }
+      body[data-theme='christmas'] .steps a[aria-current='page'] {
+        background: #c9a227;
+        color: #123524;
+      }
+      body[data-theme='christmas'] .bell {
+        background: rgba(255, 255, 255, 0.08);
+        border-color: rgba(255, 255, 255, 0.2);
+      }
+      body[data-theme='christmas'] .theme-toggle {
+        background: rgba(255, 255, 255, 0.08);
+        border-color: rgba(255, 255, 255, 0.2);
+      }
+      body[data-theme='christmas'] .theme-toggle button {
+        color: #cfe3d4;
+      }
+      body[data-theme='christmas'] .theme-toggle button[aria-pressed='true'] {
+        background: #c9a227;
+        color: #123524;
+      }
+      body[data-theme='christmas'] main {
+        position: relative;
+        z-index: 2;
+      }
+      body[data-theme='christmas'] .bottombar {
+        z-index: 20;
+      }
+      body[data-theme='christmas'] .table-box,
+      body[data-theme='christmas'] .tab-panel,
+      body[data-theme='christmas'] .group {
+        border-top: 3px solid #b8322b;
+      }
+
+      .lights {
+        position: sticky;
+        top: 56px;
+        z-index: 14;
+        display: none;
+        justify-content: space-between;
+        height: 18px;
+        padding: 0 12px;
+        pointer-events: none;
+        background: linear-gradient(#123524, #123524) top / 100% 2px no-repeat;
+      }
+      body[data-theme='christmas'] .lights {
+        display: flex;
+      }
+      .lights span {
+        width: 8px;
+        height: 12px;
+        margin-top: 2px;
+        border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+        animation: twinkle 1.6s ease-in-out infinite;
+      }
+      .lights span:nth-child(4n + 1) {
+        background: #e23b3b;
+        animation-delay: 0s;
+      }
+      .lights span:nth-child(4n + 2) {
+        background: #f2c94c;
+        animation-delay: 0.4s;
+      }
+      .lights span:nth-child(4n + 3) {
+        background: #3fb871;
+        animation-delay: 0.8s;
+      }
+      .lights span:nth-child(4n + 4) {
+        background: #4aa3df;
+        animation-delay: 1.2s;
+      }
+      @keyframes twinkle {
+        0%,
+        100% {
+          opacity: 1;
+          filter: drop-shadow(0 0 4px currentColor);
+        }
+        50% {
+          opacity: 0.35;
+          filter: none;
+        }
+      }
+
+      .snow {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+        overflow: hidden;
+        display: none;
+      }
+      body[data-theme='christmas'] .snow {
+        display: block;
+      }
+      .snow span {
+        position: absolute;
+        top: -12px;
+        color: #8fb1c9;
+        animation: snowfall linear infinite;
+      }
+      @keyframes snowfall {
+        0% {
+          transform: translate(0, -10px);
+        }
+        100% {
+          transform: translate(30px, 105vh);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .lights span {
+          animation: none !important;
+        }
+        .snow {
+          display: none !important;
+        }
+      }
+      body[data-theme='christmas'] .card,
+      body[data-theme='christmas'] .summary {
+        border-top: 3px solid #b8322b;
+      }
+    </style>
+  </head>
+
+  <body data-theme="default">
+    <header class="topbar">
+      <div class="client-name">
+        Christmas Store LLC <span class="muted">· November books</span>
+      </div>
+
+      <nav aria-label="Steps">
+        <ol class="steps">
+          <li>
+            <a href="import.html" aria-current="page"
+              ><span class="step-number">1</span>Import</a
+            >
+          </li>
+          <li>
+            <a href="processing.html"
+              ><span class="step-number">2</span>Process</a
+            >
+          </li>
+          <li>
+            <a href="sync.html"><span class="step-number">3</span>Sync</a>
+          </li>
+        </ol>
+      </nav>
+
+      <div class="topbar-right">
+        <div class="theme-toggle" role="group" aria-label="Theme">
+          <button type="button" data-theme-choice="default" aria-pressed="true">
+            Default
+          </button>
+          <button
+            type="button"
+            data-theme-choice="christmas"
+            aria-pressed="false"
+          >
+            🎄 Christmas
+          </button>
+        </div>
+        <button class="bell" type="button" aria-label="Notifications">
+          🔔
+        </button>
+      </div>
+    </header>
+
+    <div class="lights" id="lights" aria-hidden="true"></div>
+    <div class="snow" id="snow" aria-hidden="true"></div>
+
+    <main>
+      <div class="page-header">
+        <h1>
+          Bank feeds<span class="christmas-only">, checked twice 🎅</span>
+        </h1>
+        <p class="muted">
+          Aqqrue compares each account's For Review list in QuickBooks with what
+          it has pulled in.
+        </p>
+      </div>
+
+      <section class="cards" id="cards" aria-label="Accounts"></section>
+
+      <section class="summary" aria-live="polite">
+        <div class="summary-text" id="summary-text">
+          <span class="spinner"></span>&nbsp; Checking QuickBooks for new
+          transactions…
+        </div>
+        <a
+          class="btn-primary"
+          id="start-working"
+          href="processing.html"
+          aria-disabled="true"
+        >
+          Start working →
+        </a>
+      </section>
+    </main>
+
+    <script>
+      const accounts = [
+        {
+          id: 'checking',
+          ornament: '🎄',
+          name: 'Checking',
+          mask: '••1234',
+          state: 'good',
+          inQuickBooks: 5,
+          inAqqrue: 5,
+          checkedAt: '10:41',
+          lastHeardFromBank: 'Today',
+          checkTakesMs: 900,
+        },
+        {
+          id: 'visa',
+          ornament: '🔔',
+          name: 'Visa',
+          mask: '••4417',
+          state: 'look',
+          inQuickBooks: 12,
+          inAqqrue: 10,
+          checkedAt: '10:41',
+          lastHeardFromBank: 'Today',
+          reason: 'QuickBooks timed out while Aqqrue was reading the list.',
+          checkTakesMs: 1600,
+        },
+        {
+          id: 'amex',
+          ornament: '⭐',
+          name: 'Amex',
+          mask: '••1009',
+          state: 'problem',
+          inQuickBooks: 0,
+          inAqqrue: 0,
+          checkedAt: '10:41',
+          lastHeardFromBank: '14 days ago',
+          checkTakesMs: 2200,
+        },
+      ];
+
+      function checkingCard(account) {
+        return `
+        <div class="card-head">
+          <span class="card-ornament" aria-hidden="true">${account.ornament}</span>
+          <span class="card-title">${account.name} <span class="muted">${account.mask}</span></span>
+          <span class="pill checking">Checking</span>
+        </div>
+        <div class="skeleton"></div>
+        <p class="card-message muted"><span class="spinner"></span>&nbsp; Checking QuickBooks…</p>
+      `;
+      }
+
+      function goodCard(account) {
+        return `
+        <div class="card-head">
+          <span class="card-ornament" aria-hidden="true">${account.ornament}</span>
+          <span class="card-title">${account.name} <span class="muted">${account.mask}</span></span>
+          <span class="pill good">In sync</span>
+        </div>
+        <div class="count">${account.inAqqrue} <span class="of">of ${account.inQuickBooks}</span></div>
+        <p class="card-message muted">Every transaction in QuickBooks For Review is in Aqqrue.</p>
+        <dl class="facts">
+          <dt>Checked</dt>
+          <dd>${account.checkedAt}</dd>
+          <dt>Last data from the bank</dt>
+          <dd><span class="dot good"></span>${account.lastHeardFromBank}</dd>
+        </dl>
+        <div class="card-actions">
+          <button class="btn-link small" type="button" data-refresh="${account.id}">Refresh</button>
+        </div>
+      `;
+      }
+
+      function lookCard(account) {
+        const missing = account.inQuickBooks - account.inAqqrue;
+        return `
+        <div class="card-head">
+          <span class="card-ornament" aria-hidden="true">${account.ornament}</span>
+          <span class="card-title">${account.name} <span class="muted">${account.mask}</span></span>
+          <span class="pill look">${missing} missing</span>
+        </div>
+        <div class="count">${account.inAqqrue} <span class="of">of ${account.inQuickBooks}</span></div>
+        <p class="card-message look">Aqqrue couldn't read ${missing} transactions. ${account.reason}</p>
+        <p class="card-message"><span class="spinner"></span>&nbsp; Retrying in the background. You can keep working.</p>
+        <dl class="facts">
+          <dt>Checked</dt>
+          <dd>${account.checkedAt}</dd>
+          <dt>Last data from the bank</dt>
+          <dd><span class="dot good"></span>${account.lastHeardFromBank}</dd>
+        </dl>
+        <div class="card-actions"></div>
+      `;
+      }
+
+      function problemCard(account) {
+        return `
+        <div class="card-head">
+          <span class="card-ornament" aria-hidden="true">${account.ornament}</span>
+          <span class="card-title">${account.name} <span class="muted">${account.mask}</span></span>
+          <span class="pill problem">Bank feed quiet</span>
+        </div>
+        <div class="count">— </div>
+        <p class="card-message problem">
+          QuickBooks hasn't received anything from Amex in 14 days.
+          Reconnect the feed in QuickBooks.
+        </p>
+        <dl class="facts">
+          <dt>Checked</dt>
+          <dd>${account.checkedAt}</dd>
+          <dt>Last data from the bank</dt>
+          <dd><span class="dot problem"></span>${account.lastHeardFromBank}</dd>
+        </dl>
+        <div class="card-actions"></div>
+      `;
+      }
+
+      const templates = {
+        good: goodCard,
+        look: lookCard,
+        problem: problemCard,
+      };
+
+      const cardsEl = document.getElementById('cards');
+
+      accounts.forEach((account) => {
+        const card = document.createElement('article');
+        card.className = 'card';
+        card.id = `card-${account.id}`;
+        card.innerHTML = checkingCard(account);
+        cardsEl.appendChild(card);
+      });
+
+      let settled = 0;
+      accounts.forEach((account) => {
+        setTimeout(() => {
+          settleCard(account);
+          settled += 1;
+          if (settled === accounts.length) updateSummary();
+        }, account.checkTakesMs);
+      });
+
+      function settleCard(account) {
+        document.getElementById(`card-${account.id}`).innerHTML =
+          templates[account.state](account);
+      }
+
+      function updateSummary() {
+        const ready = accounts.reduce((total, a) => total + a.inAqqrue, 0);
+        const visa = accounts.find((a) => a.id === 'visa');
+        const missing = visa.inQuickBooks - visa.inAqqrue;
+
+        document.getElementById('summary-text').innerHTML =
+          `<strong class="num">${ready} transactions ready.</strong> ` +
+          `Start working, and we'll keep fetching the ${missing} missing Visa transactions.`;
+
+        document
+          .getElementById('start-working')
+          .setAttribute('aria-disabled', 'false');
+      }
+
+      cardsEl.addEventListener('click', (event) => {
+        const id = event.target.dataset.refresh;
+        if (!id) return;
+
+        const account = accounts.find((a) => a.id === id);
+        const card = document.getElementById(`card-${id}`);
+        card.innerHTML = checkingCard(account);
+        setTimeout(() => settleCard(account), 900);
+      });
+      function buildLights() {
+        const count = Math.ceil(window.innerWidth / 28);
+        document.getElementById('lights').innerHTML = Array.from(
+          { length: count },
+          () => '<span></span>'
+        ).join('');
+      }
+
+      function buildSnow() {
+        const flakes = ['❄', '❅', '❆', '•'];
+        document.getElementById('snow').innerHTML = Array.from(
+          { length: 40 },
+          (_, i) => {
+            const left = (i * 53) % 100;
+            const size = 8 + ((i * 7) % 12);
+            const duration = 8 + ((i * 3) % 10);
+            const delay = -((i * 1.7) % 16);
+            const opacity = 0.35 + (i % 5) * 0.12;
+            return `<span style="left:${left}%; font-size:${size}px; opacity:${opacity}; animation-duration:${duration}s; animation-delay:${delay}s">${
+              flakes[i % flakes.length]
+            }</span>`;
+          }
+        ).join('');
+      }
+
+      function applyTheme(next) {
+        document.body.dataset.theme = next;
+        document.querySelectorAll('[data-theme-choice]').forEach((button) => {
+          button.setAttribute(
+            'aria-pressed',
+            button.dataset.themeChoice === next
+          );
+        });
+        if (next === 'christmas') {
+          buildLights();
+          buildSnow();
+        }
+      }
+
+      document.querySelectorAll('[data-theme-choice]').forEach((button) => {
+        button.addEventListener('click', () =>
+          applyTheme(button.dataset.themeChoice)
+        );
+      });
+
+      window.addEventListener('resize', () => {
+        if (document.body.dataset.theme === 'christmas') buildLights();
+      });
+
+      let savedTheme = 'default';
+      applyTheme(savedTheme);
+    </script>
+  </body>
+</html>
