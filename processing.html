@@ -1,0 +1,2629 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Processing · Aqqrue prototype</title>
+
+    <style>
+      :root {
+        --white: #ffffff;
+        --paper: #fafaf9;
+        --paper-2: #efefea;
+        --line: #e5e5e5;
+        --ink: #0a0a0a;
+        --ink-muted: #555555;
+
+        --forest-700: #256147;
+        --forest-800: #1d4f38;
+        --forest-50: #e9f5eb;
+
+        --good-text: #256147;
+        --good-bg: #e9f5eb;
+        --look-text: #8a5a00;
+        --look-bg: #fdf3dc;
+        --problem-text: #b3362f;
+        --problem-bg: #fdecea;
+
+        --font-sans: 'Avenir Next', 'AvenirNext-Regular', Avenir, -apple-system,
+          BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+          sans-serif;
+        --text-xs: 12px;
+        --text-sm: 14px;
+        --text-base: 16px;
+        --radius: 0.375rem;
+        --row-height: 40px;
+        --panel-width: 460px;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: var(--font-sans);
+        font-size: var(--text-sm);
+        line-height: 1.45;
+        color: var(--ink);
+        background: var(--paper);
+      }
+
+      .muted {
+        color: var(--ink-muted);
+      }
+      .small {
+        font-size: var(--text-xs);
+      }
+      .num {
+        font-variant-numeric: tabular-nums;
+      }
+      .hidden {
+        display: none !important;
+      }
+
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        height: 56px;
+        padding: 0 24px;
+        background: var(--white);
+        border-bottom: 1px solid var(--line);
+      }
+      .client-name {
+        font-weight: 600;
+      }
+      .client-name .muted {
+        font-weight: 400;
+        margin-left: 8px;
+      }
+
+      .steps {
+        display: flex;
+        gap: 4px;
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      .steps a {
+        display: block;
+        padding: 6px 14px;
+        border-radius: var(--radius);
+        color: var(--ink-muted);
+        text-decoration: none;
+      }
+      .steps a .step-number {
+        margin-right: 6px;
+      }
+      .steps a[aria-current='page'] {
+        background: var(--forest-50);
+        color: var(--forest-700);
+        font-weight: 600;
+      }
+
+      .bell {
+        justify-self: end;
+        width: 32px;
+        height: 32px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--white);
+        cursor: pointer;
+        font-size: 15px;
+      }
+
+      main {
+        margin: 0;
+        padding: 24px 24px 110px;
+        transition: margin 0.2s ease;
+      }
+      body.panel-open main {
+        margin-right: var(--panel-width);
+      }
+
+      .page-header h1 {
+        margin: 0 0 4px;
+        font-size: 22px;
+        font-weight: 600;
+      }
+      .page-header p {
+        margin: 0;
+      }
+
+      .feed-status {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 20px;
+        margin: 16px 0;
+        padding: 10px 14px;
+        background: var(--white);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        font-size: var(--text-xs);
+      }
+
+      .btn-primary {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        height: 36px;
+        padding: 0 16px;
+        border: 0;
+        border-radius: var(--radius);
+        background: var(--forest-700);
+        color: var(--white);
+        font: inherit;
+        font-weight: 600;
+        white-space: nowrap;
+        cursor: pointer;
+        text-decoration: none;
+      }
+      .btn-primary:hover {
+        background: var(--forest-800);
+      }
+      .btn-primary:disabled {
+        background: var(--paper-2);
+        color: var(--ink-muted);
+        cursor: not-allowed;
+      }
+      .btn-primary.full {
+        width: 100%;
+      }
+
+      .btn-link {
+        padding: 0;
+        border: 0;
+        background: none;
+        color: var(--ink);
+        font: inherit;
+        text-decoration: underline dotted;
+        text-underline-offset: 3px;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .btn-link:hover {
+        color: var(--forest-700);
+      }
+
+      a:focus-visible,
+      button:focus-visible,
+      input:focus-visible,
+      select:focus-visible {
+        outline: 2px solid var(--forest-700);
+        outline-offset: 2px;
+      }
+
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: var(--text-xs);
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .pill::before {
+        content: '';
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: currentColor;
+      }
+      .pill.good {
+        background: var(--good-bg);
+        color: var(--good-text);
+      }
+      .pill.look {
+        background: var(--look-bg);
+        color: var(--look-text);
+      }
+      .pill.problem {
+        background: var(--problem-bg);
+        color: var(--problem-text);
+      }
+      .pill.inactive {
+        background: var(--paper-2);
+        color: var(--ink-muted);
+      }
+
+      .tag {
+        display: inline-block;
+        margin-left: 6px;
+        padding: 1px 6px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 600;
+        vertical-align: 1px;
+        white-space: nowrap;
+      }
+      .tag.new {
+        background: var(--look-bg);
+        color: var(--look-text);
+      }
+      .tag.good {
+        background: var(--good-bg);
+        color: var(--good-text);
+      }
+
+      .tabs {
+        display: flex;
+        gap: 4px;
+        border-bottom: 1px solid var(--line);
+      }
+      .tab {
+        padding: 10px 14px;
+        border: 0;
+        border-bottom: 2px solid transparent;
+        background: none;
+        font: inherit;
+        color: var(--ink-muted);
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .tab[aria-selected='true'] {
+        color: var(--ink);
+        font-weight: 600;
+        border-bottom-color: var(--forest-700);
+      }
+      .tab .count {
+        margin-left: 6px;
+        padding: 0 6px;
+        border-radius: 999px;
+        background: var(--paper-2);
+        font-size: var(--text-xs);
+        font-variant-numeric: tabular-nums;
+      }
+      .tab-description {
+        margin: 12px 0;
+      }
+
+      .selection-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 8px;
+        padding: 8px 12px;
+        background: var(--forest-50);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+      }
+
+      .table-box {
+        background: var(--white);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        overflow-x: auto;
+      }
+
+      table {
+        width: 100%;
+        min-width: 920px;
+        border-collapse: collapse;
+        table-layout: fixed;
+      }
+
+      th {
+        height: 34px;
+        padding: 0 12px;
+        text-align: left;
+        font-size: var(--text-xs);
+        font-weight: 600;
+        color: var(--ink-muted);
+        background: var(--paper);
+        border-bottom: 1px solid var(--line);
+      }
+      td {
+        height: var(--row-height);
+        padding: 6px 12px;
+        border-bottom: 1px solid var(--line);
+        vertical-align: middle;
+      }
+      tbody tr:last-child td {
+        border-bottom: 0;
+      }
+
+      tbody tr.transaction {
+        cursor: pointer;
+      }
+      tbody tr.transaction:hover td {
+        background: var(--paper);
+      }
+      tbody tr.transaction.current td {
+        background: var(--forest-50);
+      }
+      tbody tr.transaction.inactive td {
+        background: var(--paper-2);
+        color: var(--ink-muted);
+      }
+
+      .col-check {
+        width: 44px;
+      }
+      .col-date {
+        width: 72px;
+        white-space: nowrap;
+      }
+      .col-account {
+        width: 84px;
+        white-space: nowrap;
+      }
+      .col-amount {
+        width: 120px;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      .col-propose {
+        width: 200px;
+      }
+      .col-status {
+        width: 190px;
+      }
+      .col-status .pill {
+        white-space: normal;
+        line-height: 1.3;
+      }
+
+      .reason {
+        display: block;
+        font-size: var(--text-xs);
+        color: var(--ink-muted);
+      }
+      .empty {
+        padding: 28px;
+        text-align: center;
+        color: var(--ink-muted);
+      }
+
+      input[type='checkbox'] {
+        width: 16px;
+        height: 16px;
+        accent-color: var(--forest-700);
+        cursor: pointer;
+      }
+      input[type='checkbox']:disabled {
+        cursor: not-allowed;
+        pointer-events: none;
+      }
+
+      .tooltip {
+        position: relative;
+        display: inline-block;
+        cursor: not-allowed;
+      }
+      .tooltip::after {
+        content: attr(data-tip);
+        position: absolute;
+        left: calc(100% + 8px);
+        top: -4px;
+        z-index: 40;
+        width: max-content;
+        max-width: 240px;
+        padding: 6px 10px;
+        border-radius: var(--radius);
+        background: var(--ink);
+        color: var(--white);
+        font-size: var(--text-xs);
+        font-weight: 400;
+        line-height: 1.4;
+        white-space: normal;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.12s ease;
+      }
+      .tooltip:hover::after {
+        opacity: 1;
+      }
+
+      .proposal-box {
+        margin-top: 20px;
+        padding: 12px 14px;
+        border-radius: var(--radius);
+        background: #f2f9f5;
+        border: 1px solid #d4ead4;
+        color: #0a2e1e;
+      }
+      .proposal-box .section-label {
+        color: var(--forest-700);
+      }
+      .proposal-box .why {
+        margin-top: 4px;
+        font-size: var(--text-xs);
+        color: #1d4f38;
+      }
+
+      .panel {
+        position: fixed;
+        top: 56px;
+        right: 0;
+        bottom: 60px;
+        z-index: 15;
+        display: flex;
+        flex-direction: column;
+        width: var(--panel-width);
+        background: var(--white);
+        border-left: 1px solid var(--line);
+        transform: translateX(100%);
+        transition: transform 0.2s ease;
+      }
+      body.panel-open .panel {
+        transform: translateX(0);
+      }
+
+      .panel-scroll {
+        flex: 1;
+        overflow-y: auto;
+        padding: 20px;
+      }
+
+      .panel-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 12px;
+      }
+      .panel-head h2 {
+        margin: 0;
+        font-size: var(--text-base);
+        font-weight: 600;
+      }
+      .panel-amount {
+        font-size: 24px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        margin-top: 6px;
+      }
+      .close {
+        width: 28px;
+        height: 28px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--white);
+        cursor: pointer;
+        font-size: 16px;
+        line-height: 1;
+      }
+
+      .section {
+        margin-top: 20px;
+      }
+      .section-label {
+        margin: 0 0 8px;
+        font-size: var(--text-xs);
+        font-weight: 600;
+        color: var(--ink-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+
+      .note {
+        margin-top: 12px;
+        padding: 10px 12px;
+        border-radius: var(--radius);
+        font-size: var(--text-xs);
+      }
+      .note.look {
+        background: var(--look-bg);
+        color: var(--look-text);
+      }
+      .note.good {
+        background: var(--good-bg);
+        color: var(--good-text);
+      }
+      .note.problem {
+        background: var(--problem-bg);
+        color: var(--problem-text);
+      }
+      .note.plain {
+        background: var(--paper);
+        color: var(--ink);
+        border: 1px solid var(--line);
+      }
+      .note strong {
+        font-weight: 600;
+      }
+      .note ul {
+        margin: 6px 0 0;
+        padding-left: 18px;
+      }
+
+      .fake-link {
+        text-decoration: underline dotted;
+        text-underline-offset: 2px;
+        cursor: pointer;
+      }
+
+      .line {
+        position: relative;
+        display: grid;
+        grid-template-columns: 1fr 120px 24px;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .line.single {
+        grid-template-columns: 1fr;
+      }
+      .line select,
+      .line input {
+        width: 100%;
+        height: 34px;
+        padding: 0 8px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--white);
+        font: inherit;
+      }
+      .line input {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      .line-amount {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      .line-link-title {
+        display: block;
+      }
+      .line-link-meta {
+        display: block;
+        font-size: var(--text-xs);
+        color: var(--ink-muted);
+      }
+      .remove-line {
+        visibility: hidden;
+        width: 24px;
+        height: 24px;
+        border: 0;
+        background: none;
+        color: var(--ink-muted);
+        cursor: pointer;
+        font-size: 16px;
+      }
+      .line:hover .remove-line,
+      .line:focus-within .remove-line {
+        visibility: visible;
+      }
+      .remove-line:hover {
+        color: var(--problem-text);
+      }
+
+      .line-actions {
+        display: flex;
+        gap: 16px;
+        margin-top: 10px;
+        font-size: var(--text-xs);
+      }
+
+      .total {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 10px;
+        font-size: var(--text-xs);
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+      }
+      .total.good {
+        color: var(--good-text);
+      }
+      .total.look {
+        color: var(--look-text);
+      }
+
+      .candidate {
+        display: grid;
+        grid-template-columns: 20px 1fr auto;
+        gap: 8px;
+        align-items: start;
+        padding: 10px;
+        margin-bottom: 8px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        cursor: pointer;
+      }
+      .candidate:hover {
+        background: var(--paper);
+      }
+      .candidate input {
+        margin-top: 3px;
+        accent-color: var(--forest-700);
+      }
+      .candidate .diff {
+        background: var(--look-bg);
+        color: var(--look-text);
+        padding: 0 3px;
+        border-radius: 3px;
+      }
+
+      .choice {
+        display: flex;
+        gap: 8px;
+        align-items: flex-start;
+        padding: 8px 0;
+        cursor: pointer;
+      }
+      .choice input {
+        margin-top: 3px;
+        accent-color: var(--forest-700);
+      }
+
+      .attachment {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 12px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--paper);
+      }
+
+      .save-area {
+        margin-top: 24px;
+      }
+
+      .chat {
+        border-top: 1px solid var(--line);
+        background: var(--white);
+      }
+      .chat-tabs {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding: 0 12px;
+        background: var(--paper);
+        border-bottom: 1px solid var(--line);
+      }
+      .chat-label {
+        margin-right: 6px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        background: var(--white);
+        font-size: 11px;
+        color: var(--ink-muted);
+      }
+      .chat-tab {
+        padding: 8px 10px;
+        border: 0;
+        border-bottom: 2px solid transparent;
+        background: none;
+        font: inherit;
+        font-size: var(--text-xs);
+        color: var(--ink-muted);
+        cursor: pointer;
+      }
+      .chat-tab[aria-selected='true'] {
+        color: var(--ink);
+        font-weight: 600;
+        border-bottom-color: var(--forest-700);
+      }
+      .badge {
+        display: inline-block;
+        width: 7px;
+        height: 7px;
+        margin-left: 5px;
+        border-radius: 50%;
+        background: var(--forest-700);
+        vertical-align: 1px;
+      }
+
+      .chat-body {
+        display: none;
+        max-height: 240px;
+        overflow-y: auto;
+        padding: 10px 12px 0;
+      }
+      .chat.open .chat-body {
+        display: block;
+      }
+      .chat-chips {
+        display: none;
+        flex-wrap: wrap;
+        gap: 6px;
+        padding: 8px 12px 0;
+      }
+      .chat.open .chat-chips {
+        display: flex;
+      }
+      .chip {
+        padding: 3px 10px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: var(--paper);
+        font: inherit;
+        font-size: var(--text-xs);
+        cursor: default;
+      }
+
+      .message {
+        margin-bottom: 8px;
+        font-size: var(--text-xs);
+      }
+      .message .who {
+        font-weight: 600;
+        margin-right: 4px;
+      }
+      .message .file {
+        display: inline-block;
+        margin-top: 4px;
+        padding: 2px 8px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--white);
+      }
+
+      .chat-input {
+        display: none;
+        gap: 8px;
+        padding: 10px 12px 12px;
+      }
+      .chat.open .chat-input {
+        display: flex;
+      }
+      .chat-input .btn-primary {
+        height: 34px;
+      }
+      .chat-input input {
+        flex: 1;
+        height: 34px;
+        padding: 0 10px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        font: inherit;
+      }
+
+      .spinner {
+        display: inline-block;
+        width: 12px;
+        height: 12px;
+        border: 2px solid var(--line);
+        border-top-color: var(--ink-muted);
+        border-radius: 50%;
+        vertical-align: -2px;
+        animation: spin 0.8s linear infinite;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      .bottombar {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 20;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 16px;
+        height: 60px;
+        padding: 0 24px;
+        background: var(--white);
+        border-top: 1px solid var(--line);
+      }
+
+      .toast {
+        position: fixed;
+        left: 50%;
+        bottom: 76px;
+        z-index: 30;
+        padding: 10px 16px;
+        border-radius: var(--radius);
+        background: var(--ink);
+        color: var(--white);
+        font-size: var(--text-sm);
+        transform: translate(-50%, 20px);
+        opacity: 0;
+        transition: all 0.2s ease;
+        pointer-events: none;
+      }
+      .toast.show {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+      .christmas-only {
+        display: none;
+      }
+      body[data-theme='christmas'] .christmas-only {
+        display: inline;
+      }
+
+      .topbar-right {
+        justify-self: end;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .topbar-right .bell {
+        justify-self: auto;
+      }
+
+      .theme-toggle {
+        display: inline-flex;
+        padding: 3px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: var(--paper);
+      }
+      .theme-toggle button {
+        height: 26px;
+        padding: 0 12px;
+        border: 0;
+        border-radius: 999px;
+        background: none;
+        color: var(--ink-muted);
+        font: inherit;
+        font-size: var(--text-xs);
+        cursor: pointer;
+      }
+      .theme-toggle button[aria-pressed='true'] {
+        background: var(--white);
+        color: var(--ink);
+        font-weight: 600;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+      }
+
+      body[data-theme='christmas'] {
+        --white: #fffdf7;
+        --paper: #f6f1e7;
+        --paper-2: #ece4d4;
+        --line: #e3d8c3;
+        --ink: #1b1a17;
+        --ink-muted: #5c564b;
+        --forest-700: #1f5a3a;
+        --forest-800: #154129;
+        --forest-50: #e4f0e6;
+        --good-text: #1f5a3a;
+        --good-bg: #e4f0e6;
+      }
+      body[data-theme='christmas'] .topbar {
+        background: #123524;
+        color: #fdf6e3;
+        border-bottom-color: #123524;
+      }
+      body[data-theme='christmas'] .client-name .muted {
+        color: #cfe3d4;
+      }
+      body[data-theme='christmas'] .steps a {
+        color: #cfe3d4;
+      }
+      body[data-theme='christmas'] .steps a[aria-current='page'] {
+        background: #c9a227;
+        color: #123524;
+      }
+      body[data-theme='christmas'] .bell {
+        background: rgba(255, 255, 255, 0.08);
+        border-color: rgba(255, 255, 255, 0.2);
+      }
+      body[data-theme='christmas'] .theme-toggle {
+        background: rgba(255, 255, 255, 0.08);
+        border-color: rgba(255, 255, 255, 0.2);
+      }
+      body[data-theme='christmas'] .theme-toggle button {
+        color: #cfe3d4;
+      }
+      body[data-theme='christmas'] .theme-toggle button[aria-pressed='true'] {
+        background: #c9a227;
+        color: #123524;
+      }
+      body[data-theme='christmas'] main {
+        position: relative;
+        z-index: 2;
+      }
+      body[data-theme='christmas'] .bottombar {
+        z-index: 20;
+      }
+      body[data-theme='christmas'] .table-box,
+      body[data-theme='christmas'] .tab-panel,
+      body[data-theme='christmas'] .group {
+        border-top: 3px solid #b8322b;
+      }
+
+      .lights {
+        position: sticky;
+        top: 56px;
+        z-index: 14;
+        display: none;
+        justify-content: space-between;
+        height: 18px;
+        padding: 0 12px;
+        pointer-events: none;
+        background: linear-gradient(#123524, #123524) top / 100% 2px no-repeat;
+      }
+      body[data-theme='christmas'] .lights {
+        display: flex;
+      }
+      .lights span {
+        width: 8px;
+        height: 12px;
+        margin-top: 2px;
+        border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+        animation: twinkle 1.6s ease-in-out infinite;
+      }
+      .lights span:nth-child(4n + 1) {
+        background: #e23b3b;
+        animation-delay: 0s;
+      }
+      .lights span:nth-child(4n + 2) {
+        background: #f2c94c;
+        animation-delay: 0.4s;
+      }
+      .lights span:nth-child(4n + 3) {
+        background: #3fb871;
+        animation-delay: 0.8s;
+      }
+      .lights span:nth-child(4n + 4) {
+        background: #4aa3df;
+        animation-delay: 1.2s;
+      }
+      @keyframes twinkle {
+        0%,
+        100% {
+          opacity: 1;
+          filter: drop-shadow(0 0 4px currentColor);
+        }
+        50% {
+          opacity: 0.35;
+          filter: none;
+        }
+      }
+
+      .snow {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+        overflow: hidden;
+        display: none;
+      }
+      body[data-theme='christmas'] .snow {
+        display: block;
+      }
+      .snow span {
+        position: absolute;
+        top: -12px;
+        color: #8fb1c9;
+        animation: snowfall linear infinite;
+      }
+      @keyframes snowfall {
+        0% {
+          transform: translate(0, -10px);
+        }
+        100% {
+          transform: translate(30px, 105vh);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .lights span {
+          animation: none !important;
+        }
+        .snow {
+          display: none !important;
+        }
+      }
+    </style>
+  </head>
+
+  <body data-theme="default">
+    <header class="topbar">
+      <div class="client-name">
+        Christmas Store LLC <span class="muted">· November books</span>
+      </div>
+
+      <nav aria-label="Steps">
+        <ol class="steps">
+          <li>
+            <a href="import.html"><span class="step-number">1</span>Import</a>
+          </li>
+          <li>
+            <a href="processing.html" aria-current="page"
+              ><span class="step-number">2</span>Process</a
+            >
+          </li>
+          <li>
+            <a href="sync.html"><span class="step-number">3</span>Sync</a>
+          </li>
+        </ol>
+      </nav>
+
+      <div class="topbar-right">
+        <div class="theme-toggle" role="group" aria-label="Theme">
+          <button type="button" data-theme-choice="default" aria-pressed="true">
+            Default
+          </button>
+          <button
+            type="button"
+            data-theme-choice="christmas"
+            aria-pressed="false"
+          >
+            🎄 Christmas
+          </button>
+        </div>
+        <button class="bell" type="button" aria-label="Notifications">
+          🔔
+        </button>
+      </div>
+    </header>
+
+    <div class="lights" id="lights" aria-hidden="true"></div>
+    <div class="snow" id="snow" aria-hidden="true"></div>
+
+    <main>
+      <div class="page-header">
+        <h1>Process transactions<span class="christmas-only"> 🎁</span></h1>
+        <p class="muted">
+          Check what Aqqrue proposes, fix anything that's off, and queue it for
+          sync.
+        </p>
+      </div>
+
+      <div class="feed-status" id="feed-status" aria-live="polite"></div>
+
+      <div class="tabs" role="tablist" id="tabs"></div>
+      <p class="tab-description muted" id="tab-description"></p>
+
+      <div class="selection-bar hidden" id="selection-bar">
+        <span id="selection-text"></span>
+        <button class="btn-primary" type="button" id="queue-selected">
+          Queue for sync
+        </button>
+      </div>
+
+      <div class="table-box">
+        <table>
+          <thead>
+            <tr>
+              <th class="col-check">
+                <input
+                  type="checkbox"
+                  id="select-all"
+                  aria-label="Select all"
+                />
+              </th>
+              <th class="col-date">Date</th>
+              <th class="col-account">Account</th>
+              <th>Description</th>
+              <th class="col-amount">Amount</th>
+              <th class="col-propose">Aqqrue proposes</th>
+              <th class="col-status" id="status-header">Status</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </main>
+
+    <aside class="panel" id="panel" aria-label="Transaction details">
+      <div class="panel-scroll" id="panel-scroll"></div>
+
+      <div class="chat" id="chat">
+        <div class="chat-tabs" role="tablist">
+          <span class="chat-label">💬 Chat</span>
+          <button
+            class="chat-tab"
+            type="button"
+            data-chat-tab="aqqrue"
+            aria-selected="true"
+          >
+            Aqqrue
+          </button>
+          <button
+            class="chat-tab"
+            type="button"
+            data-chat-tab="client"
+            aria-selected="false"
+          >
+            Client<span class="badge hidden" id="client-badge"></span>
+          </button>
+        </div>
+        <div class="chat-body" id="chat-body"></div>
+        <div class="chat-chips" id="chat-chips"></div>
+        <div class="chat-input">
+          <input
+            type="text"
+            id="chat-input"
+            placeholder="Ask Aqqrue about this transaction…"
+          />
+          <button class="btn-primary" type="button" id="chat-send">Send</button>
+        </div>
+      </div>
+    </aside>
+
+    <footer class="bottombar">
+      <span id="queue-text" class="num"></span>
+      <a class="btn-primary" href="sync.html" id="go-to-sync">Start sync →</a>
+    </footer>
+
+    <div class="toast" id="toast" role="status"></div>
+
+    <input type="file" id="file-input" class="hidden" />
+
+    <script>
+      const categories = [
+        'Software',
+        'Internet',
+        'Utilities',
+        'Office supplies',
+        'Travel',
+        'Meals',
+        'Rent',
+        'Marketing',
+        'Bank fees',
+        'Processing fees',
+        'Sales',
+        "Owner's contribution",
+        'Loan from owner',
+        'Loan payable · Shopify Capital',
+        'Wages',
+        'Payroll taxes',
+        'Benefits',
+        'Payroll fees',
+      ];
+      const newCategories = ['Design tools'];
+
+      const openEntries = [
+        {
+          id: 'e-acme-1042',
+          title: 'Invoice #1042 · Acme Corp',
+          meta: 'Open invoice · Nov 1',
+          amount: 1000.0,
+          category: 'Sales',
+        },
+        {
+          id: 'e-acme-1045',
+          title: 'Invoice #1045 · Acme Corp',
+          meta: 'Open invoice · Nov 9',
+          amount: 320.0,
+          category: 'Sales',
+        },
+        {
+          id: 'e-electric',
+          title: 'Bill payment · City Electric',
+          meta: 'Recorded Nov 4',
+          amount: 640.0,
+          category: 'Utilities',
+        },
+        {
+          id: 'e-north-a',
+          title: 'Bill payment · Northwind Supply',
+          meta: 'Recorded Nov 3 · Ref 88213',
+          amount: 2400.0,
+          category: 'Supplies',
+        },
+        {
+          id: 'e-north-b',
+          title: 'Bill payment · Northwind Supply',
+          meta: 'Recorded Nov 17 · Ref 90114',
+          amount: 2400.0,
+          category: 'Supplies',
+        },
+        {
+          id: 'e-delta',
+          title: 'Expense · Delta Air',
+          meta: 'Entered by hand · Nov 9',
+          amount: 412.8,
+          category: 'Travel',
+        },
+        {
+          id: 'e-transfer',
+          title: 'Transfer · Checking → Visa',
+          meta: 'Visa side, Nov 20',
+          amount: 2300.0,
+          category: 'Transfer',
+        },
+      ];
+      const entry = (id) => openEntries.find((e) => e.id === id);
+
+      const groups = [
+        {
+          id: 'ready',
+          label: 'Ready to approve',
+          description:
+            'Routine transactions and clean matches. Safe to approve in bulk.',
+        },
+        {
+          id: 'look',
+          label: 'Take a look',
+          description:
+            'Aqqrue has an answer, but something is unusual or unclear.',
+        },
+        {
+          id: 'waiting',
+          label: 'Waiting on client',
+          description: 'Blocked on a client reply or a missing document.',
+        },
+        {
+          id: 'failed',
+          label: "Couldn't process",
+          description: "Aqqrue couldn't read these. Tell us what they are.",
+        },
+        {
+          id: 'queued',
+          label: 'Queued',
+          description:
+            'Saved and waiting to be synced to QuickBooks. Move anything back if you want another look.',
+        },
+      ];
+
+      const emptyMessages = {
+        ready: 'Nothing ready to approve right now.',
+        look: 'Nothing needs a closer look.',
+        waiting: "You're not waiting on the client for anything.",
+        failed: 'Aqqrue read every transaction.',
+        queued:
+          'Nothing queued yet. Saved transactions appear here until you sync.',
+      };
+
+      const newLine = (category, amount) => ({ type: 'new', category, amount });
+      const linkLine = (id) => ({
+        type: 'link',
+        entryId: id,
+        amount: entry(id).amount,
+      });
+
+      const transactions = [
+        {
+          id: 'adobe',
+          group: 'ready',
+          date: 'Nov 3',
+          account: 'Visa',
+          description: 'ADOBE *CREATIVE CLD',
+          amount: 120.0,
+          reason: 'Filed under Software 11 times',
+          why: 'Filed under Software <span class="fake-link">11 times</span> before.',
+          lines: [newLine('Software', 120.0)],
+          status: { kind: 'good', text: 'Ready' },
+        },
+        {
+          id: 'zoom',
+          group: 'ready',
+          date: 'Nov 5',
+          account: 'Visa',
+          description: 'ZOOM.US',
+          amount: 15.99,
+          reason: 'Same amount and category every month',
+          why: 'Same amount and category every month for <span class="fake-link">14 months</span>.',
+          lines: [newLine('Software', 15.99)],
+          status: { kind: 'good', text: 'Ready' },
+        },
+        {
+          id: 'comcast',
+          group: 'ready',
+          date: 'Nov 6',
+          account: 'Checking',
+          description: 'COMCAST BUSINESS',
+          amount: 129.0,
+          reason: 'Filed under Utilities the last 6 months',
+          why: 'Comcast was filed under Utilities the last <span class="fake-link">6 months</span>.',
+          lines: [newLine('Utilities', 129.0)],
+          status: { kind: 'good', text: 'Ready' },
+        },
+        {
+          id: 'electric',
+          group: 'ready',
+          date: 'Nov 8',
+          account: 'Checking',
+          description: 'CITY ELECTRIC',
+          amount: 640.0,
+          reason: 'One bill payment with the same amount',
+          why: 'One open bill payment with the same amount and payee, recorded 4 days earlier.',
+          lines: [linkLine('e-electric')],
+          status: { kind: 'good', text: 'Ready' },
+        },
+        {
+          id: 'stripe',
+          group: 'ready',
+          date: 'Nov 10',
+          account: 'Checking',
+          description: 'STRIPE deposit',
+          amount: 970.7,
+          reason: "$1,000 invoice minus Stripe's fee",
+          why: "Invoice #1042 for $1,000.00, minus Stripe's standard fee of 2.9% + 30¢ = $29.30.",
+          lines: [linkLine('e-acme-1042'), newLine('Processing fees', -29.3)],
+          status: { kind: 'good', text: 'Ready' },
+        },
+        {
+          id: 'visapay',
+          group: 'ready',
+          date: 'Nov 20',
+          account: 'Checking',
+          description: 'VISA PAYMENT',
+          amount: 2300.0,
+          reason: 'Transfer, paired with the Visa side',
+          why: "Money moving between the client's own accounts. Paired with the matching payment on the Visa.",
+          lines: [linkLine('e-transfer')],
+          status: { kind: 'good', text: 'Ready' },
+        },
+
+        {
+          id: 'shopify',
+          group: 'look',
+          date: 'Nov 12',
+          account: 'Checking',
+          description: 'SHOPIFY deposit',
+          amount: 8000.0,
+          reason: 'Usually $3,000–4,000',
+          why: 'Shopify deposits have been filed under Sales for 12 months.',
+          special: 'unusual',
+          lines: [newLine('Sales', 8000.0)],
+          status: { kind: 'look', text: 'Unusual amount' },
+        },
+        {
+          id: 'northwind',
+          group: 'look',
+          date: 'Nov 12',
+          account: 'Checking',
+          description: 'ACH NORTHWIND 88213',
+          amount: 2400.0,
+          reason: 'Two bill payments with the same amount',
+          why: "Two open bill payments for $2,400.00. The first one's reference, 88213, appears in the bank description.",
+          special: 'matches',
+          candidates: ['e-north-a', 'e-north-b'],
+          lines: [{ type: 'pick', picked: null }],
+          suggestedPick: 'e-north-a',
+          status: { kind: 'look', text: '2 possible matches' },
+        },
+        {
+          id: 'figma',
+          group: 'look',
+          date: 'Nov 18',
+          account: 'Visa',
+          description: 'FIGMA',
+          amount: 45.0,
+          reason: 'New vendor',
+          why: 'Looks like design software, and similar tools here go to Software.',
+          newVendor: true,
+          lines: [newLine('Software', 45.0)],
+          status: { kind: 'look', text: 'New vendor' },
+        },
+        {
+          id: 'delta',
+          group: 'look',
+          date: 'Nov 11',
+          account: 'Visa',
+          description: 'DELTA AIR',
+          amount: 412.8,
+          reason: 'Same amount entered by hand on Nov 9',
+          why: 'An expense for the same amount was entered by hand 2 days earlier. Linking avoids counting it twice.',
+          special: 'duplicate',
+          lines: [linkLine('e-delta')],
+          status: { kind: 'look', text: 'Possible duplicate' },
+        },
+        {
+          id: 'uber',
+          group: 'look',
+          date: 'Oct 28',
+          account: 'Visa',
+          description: 'UBER TRIP',
+          amount: 38.5,
+          reason: 'Dated in a closed month',
+          why: 'Uber trips have been filed under Travel.',
+          special: 'closed',
+          closedChoice: 'next-month',
+          lines: [newLine('Travel', 38.5)],
+          status: { kind: 'look', text: 'Closed month' },
+        },
+
+        {
+          id: 'amazon',
+          group: 'waiting',
+          date: 'Nov 14',
+          account: 'Visa',
+          description: 'AMAZON',
+          amount: 86.0,
+          reason: 'Client replied: printer paper for the office',
+          why: "Based on the client's reply.",
+          special: 'reply',
+          lines: [newLine('Office supplies', 86.0)],
+          status: { kind: 'good', text: 'Reply received' },
+          clientMessages: [
+            {
+              from: 'You',
+              text: 'Is this Amazon charge for $86.00 on Nov 14 office supplies or personal?',
+            },
+            { from: 'Client', text: 'Printer paper for the office.' },
+          ],
+          unreadReply: true,
+        },
+        {
+          id: 'jsmith',
+          group: 'waiting',
+          date: 'Nov 16',
+          account: 'Checking',
+          description: 'ACH TRANSFER from J SMITH',
+          amount: 5000.0,
+          reason: 'Asked the client 6 days ago',
+          why: 'Only the client knows what this money is.',
+          special: 'question',
+          lines: [newLine('', 5000.0)],
+          status: { kind: 'look', text: 'Waiting 6 days' },
+          clientMessages: [
+            {
+              from: 'You',
+              text: 'Is this $5,000.00 from J Smith on Nov 16 you putting money into the business, a loan from you, or a sale?',
+            },
+          ],
+        },
+        {
+          id: 'gusto',
+          group: 'waiting',
+          date: 'Nov 15',
+          account: 'Checking',
+          description: 'GUSTO PAYROLL',
+          amount: 18450.0,
+          reason: 'Missing: Gusto payroll register, pay date Nov 15',
+          why: 'Gusto withdrawals are split into wages, taxes, benefits and fees using the payroll register.',
+          special: 'document',
+          documentState: 'missing',
+          lines: [],
+          status: { kind: 'look', text: 'Missing document' },
+          clientMessages: [],
+        },
+
+        {
+          id: 'unreadable',
+          group: 'failed',
+          date: 'Nov 19',
+          account: 'Visa',
+          description: 'Ã¤Â POS 0x3F ??',
+          amount: null,
+          rawAmount: '₹४,५००.००',
+          reason: "Aqqrue couldn't read this transaction",
+          special: 'unreadable',
+          lines: [],
+          status: { kind: 'problem', text: "Couldn't read" },
+        },
+      ];
+
+      const fetchedLater = [
+        {
+          id: 'slack',
+          group: 'ready',
+          date: 'Nov 21',
+          account: 'Visa',
+          description: 'SLACK T0123',
+          amount: 12.5,
+          reason: 'Filed under Software 9 times',
+          why: 'Filed under Software <span class="fake-link">9 times</span> before.',
+          lines: [newLine('Software', 12.5)],
+          status: { kind: 'good', text: 'Ready' },
+        },
+        {
+          id: 'github',
+          group: 'ready',
+          date: 'Nov 21',
+          account: 'Visa',
+          description: 'GITHUB',
+          amount: 21.0,
+          reason: 'Filed under Software 10 times',
+          why: 'Filed under Software <span class="fake-link">10 times</span> before.',
+          lines: [newLine('Software', 21.0)],
+          status: { kind: 'good', text: 'Ready' },
+        },
+      ];
+
+      function prepare(t) {
+        t.queued = false;
+        t.handling = false;
+        t.selected = false;
+        t.clientMessages = t.clientMessages || [];
+        t.aqqrueMessages = [];
+        t.suggested = JSON.stringify(t.lines);
+      }
+      transactions.forEach(prepare);
+
+      const state = {
+        tab: 'ready',
+        openId: null,
+        chatTab: 'aqqrue',
+        chatOpen: false,
+        visaFetched: false,
+      };
+
+      const find = (id) => transactions.find((t) => t.id === id);
+
+      function money(value) {
+        const sign = value < 0 ? '−' : '';
+        return (
+          sign +
+          '$' +
+          Math.abs(value).toLocaleString('en-US', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+          })
+        );
+      }
+
+      function sumLines(t) {
+        return t.lines.reduce(
+          (sum, line) => sum + (Number(line.amount) || 0),
+          0
+        );
+      }
+
+      function addsUp(t) {
+        return Math.abs(sumLines(t) - t.amount) < 0.005;
+      }
+
+      function isComplete(t) {
+        if (t.special === 'unreadable') return false;
+        if (t.special === 'document' && t.documentState !== 'ready')
+          return false;
+        if (!t.lines.length) return false;
+        if (t.lines.some((line) => line.type === 'pick')) return false;
+        if (t.lines.some((line) => line.type === 'new' && !line.category))
+          return false;
+        return addsUp(t);
+      }
+
+      function isChanged(t) {
+        if (t.lines.some((line) => line.type === 'pick')) return false;
+        if (t.special === 'matches') {
+          const picked =
+            t.lines.length === 1 && t.lines[0].type === 'link'
+              ? t.lines[0].entryId
+              : null;
+          return picked !== t.suggestedPick;
+        }
+        return JSON.stringify(t.lines) !== t.suggested;
+      }
+
+      function matchLabel(id) {
+        return (
+          entry(id).title +
+          ' (' +
+          entry(id).meta.split(' · ')[0].replace('Recorded ', '') +
+          ')'
+        );
+      }
+
+      function suggestedLabel(t) {
+        if (t.special === 'matches') return matchLabel(t.suggestedPick);
+        const lines = JSON.parse(t.suggested);
+        return proposalFromLines(lines) || 'nothing';
+      }
+
+      function suggestionInWords(t) {
+        if (t.special === 'matches')
+          return `matching to ${matchLabel(t.suggestedPick)}`;
+        const lines = JSON.parse(t.suggested);
+        if (lines.length > 1) return `splitting into ${lines.length} lines`;
+        if (lines[0].type === 'link')
+          return `matching to ${entry(lines[0].entryId).title}`;
+        return `the category ${lines[0].category}`;
+      }
+
+      function suggestedProposal(t) {
+        if (t.special === 'matches')
+          return (
+            '🔗 ' +
+            matchLabel(t.suggestedPick) +
+            '<span class="tag good">Better fit</span>'
+          );
+        if (t.special === 'document' && t.documentState !== 'ready')
+          return 'Split using the payroll register';
+        const lines = JSON.parse(t.suggested);
+        return proposalFromLines(lines) || 'Not decided yet';
+      }
+
+      function proposalFromLines(lines) {
+        if (!lines.length) return '';
+        if (lines.length > 1) return `Split · ${lines.length} lines`;
+        const line = lines[0];
+        if (line.type === 'pick') return 'Choose a match';
+        if (line.type === 'link') return '🔗 ' + entry(line.entryId).title;
+        return line.category;
+      }
+
+      function proposal(t) {
+        if (t.special === 'unreadable') return '<span class="muted">—</span>';
+        if (t.special === 'document' && t.documentState !== 'ready')
+          return '<span class="muted">Needs the payroll register</span>';
+        const text = proposalFromLines(t.lines);
+        if (!text) return '<span class="muted">Not decided</span>';
+        const isNew = t.lines.some((line) =>
+          newCategories.includes(line.category)
+        );
+        const edited = changedNote(t)
+          ? '<span class="tag good">Edited by you</span>'
+          : '';
+        return (
+          text +
+          (isNew ? '<span class="tag new">New category</span>' : '') +
+          edited
+        );
+      }
+
+      function statusPill(t) {
+        if (t.queued) {
+          const group = groups.find((g) => g.id === t.group).label;
+          return `<button class="btn-link small" type="button" data-unqueue="${t.id}">Remove from queue</button>`;
+        }
+        if (t.handling)
+          return '<span class="pill inactive">Handling in QuickBooks</span>';
+        return `<span class="pill ${t.status.kind}">${t.status.text}</span>`;
+      }
+
+      function rowsIn(groupId) {
+        if (groupId === 'queued') return transactions.filter((t) => t.queued);
+        return transactions.filter((t) => t.group === groupId && !t.queued);
+      }
+
+      function activeIn(groupId) {
+        if (groupId === 'queued') return rowsIn('queued');
+        return rowsIn(groupId).filter((t) => !t.handling);
+      }
+
+      function renderFeedStatus() {
+        const visa = state.visaFetched
+          ? '<span><span class="pill good">Visa · 12 of 12</span></span>'
+          : '<span><span class="pill look">Visa · 10 of 12</span> <span class="muted">2 missing · retrying in the background <span class="spinner"></span></span></span>';
+        document.getElementById('feed-status').innerHTML = `
+        <span><span class="pill good">Checking · 5 of 5</span></span>
+        ${visa}
+        <span><span class="pill problem">Amex · bank feed quiet 14 days</span> <span class="muted">Reconnect the feed in QuickBooks</span></span>
+      `;
+      }
+
+      function renderTabs() {
+        document.getElementById('tabs').innerHTML = groups
+          .map(
+            (group) => `
+        <button class="tab" role="tab" type="button" data-tab="${
+          group.id
+        }" aria-selected="${group.id === state.tab}">
+          ${group.label}<span class="count">${activeIn(group.id).length}</span>
+        </button>
+      `
+          )
+          .join('');
+        document.getElementById('tab-description').textContent = groups.find(
+          (g) => g.id === state.tab
+        ).description;
+        document.getElementById('status-header').textContent =
+          state.tab === 'queued' ? '' : 'Status';
+      }
+
+      function checkboxCell(t) {
+        if (state.tab === 'queued') return '';
+        if (state.tab !== 'ready' || t.handling) {
+          const tip = t.handling
+            ? "You're handling this one in QuickBooks."
+            : 'Open this transaction to review it before queuing.';
+          return `<span class="tooltip" data-tip="${tip}"><input type="checkbox" disabled aria-label="${tip}"></span>`;
+        }
+        const disabled = t.queued ? 'disabled' : '';
+        const checked = t.selected ? 'checked' : '';
+        return `<input type="checkbox" data-select="${t.id}" ${checked} ${disabled} aria-label="Select ${t.description}">`;
+      }
+
+      function renderRows() {
+        const rows = rowsIn(state.tab);
+        const body = document.getElementById('rows');
+
+        if (!rows.length) {
+          const gap =
+            state.visaFetched || state.tab === 'queued'
+              ? ''
+              : ' · Visa is still missing 2 transactions';
+          body.innerHTML = `<tr><td colspan="7" class="empty">${
+            emptyMessages[state.tab]
+          }${gap}</td></tr>`;
+        } else {
+          body.innerHTML = rows
+            .map((t) => {
+              const classes = ['transaction'];
+              if (t.id === state.openId) classes.push('current');
+              if (t.handling) classes.push('inactive');
+              const amount = t.amount === null ? t.rawAmount : money(t.amount);
+              const tags = t.newVendor
+                ? '<span class="tag new">New vendor</span>'
+                : '';
+              return `
+            <tr class="${classes.join(' ')}" data-open="${t.id}">
+              <td class="col-check">${checkboxCell(t)}</td>
+              <td class="col-date num">${t.date}</td>
+              <td class="col-account">${t.account}</td>
+              <td>${t.description}${tags}<span class="reason">${
+                t.reason
+              }</span></td>
+              <td class="col-amount">${amount}</td>
+              <td class="col-propose">${proposal(t)}</td>
+              <td class="col-status">${statusPill(t)}</td>
+            </tr>
+          `;
+            })
+            .join('');
+        }
+
+        const selectable = rows.filter((t) => !t.queued && !t.handling);
+        const selectAll = document.getElementById('select-all');
+        selectAll.disabled = state.tab !== 'ready' || selectable.length === 0;
+        selectAll.checked =
+          state.tab === 'ready' &&
+          selectable.length > 0 &&
+          selectable.every((t) => t.selected);
+        selectAll.title =
+          state.tab === 'ready'
+            ? 'Select all'
+            : 'Open each transaction to review it before queuing.';
+
+        renderSelectionBar();
+      }
+
+      function renderSelectionBar() {
+        const selected = transactions.filter((t) => t.selected && !t.queued);
+        const bar = document.getElementById('selection-bar');
+        bar.classList.toggle(
+          'hidden',
+          selected.length === 0 || state.tab !== 'ready'
+        );
+        document.getElementById(
+          'selection-text'
+        ).textContent = `${selected.length} selected`;
+      }
+
+      function renderQueueBar() {
+        const queued = transactions.filter((t) => t.queued);
+        document.getElementById('queue-text').textContent = queued.length
+          ? `${queued.length} queued · ${money(
+              queued.reduce((sum, t) => sum + t.amount, 0)
+            )}`
+          : 'Nothing queued for sync yet';
+      }
+
+      function renderAll() {
+        renderFeedStatus();
+        renderTabs();
+        renderRows();
+        renderQueueBar();
+        if (state.openId) renderPanel();
+      }
+
+      function categoryOptions(selected) {
+        const options = categories.map(
+          (c) =>
+            `<option value="${c}" ${
+              c === selected ? 'selected' : ''
+            }>${c}</option>`
+        );
+        const added = newCategories.map(
+          (c) =>
+            `<option value="${c}" ${
+              c === selected ? 'selected' : ''
+            }>${c} (new category)</option>`
+        );
+        const placeholder = `<option value="" ${
+          selected ? '' : 'selected'
+        } disabled>Choose a category</option>`;
+        return (
+          placeholder +
+          options.join('') +
+          `<optgroup label="Create">${added.join('')}</optgroup>`
+        );
+      }
+
+      function linesLabel(t) {
+        if (t.lines.length > 1) return 'Lines';
+        if (t.lines[0] && t.lines[0].type === 'link') return 'Matched to';
+        if (t.lines[0] && t.lines[0].type === 'pick') return 'Pick a match';
+        return 'Category';
+      }
+
+      function lineHtml(t, line, index) {
+        const single = t.lines.length === 1;
+        const remove = single
+          ? ''
+          : `<button class="remove-line" type="button" data-remove-line="${index}" aria-label="Remove line">×</button>`;
+
+        if (line.type === 'pick') return pickHtml(t, line);
+
+        if (line.type === 'link') {
+          const e = entry(line.entryId);
+          const change =
+            t.special === 'matches'
+              ? ` · <button class="btn-link" type="button" data-action="change-match">Change</button>`
+              : '';
+          return `
+          <div class="line ${single ? 'single' : ''}">
+            <div>
+              <span class="line-link-title">🔗 ${e.title}</span>
+              <span class="line-link-meta">${
+                e.meta
+              } · category <span class="muted">${
+            e.category
+          }</span> (from the existing entry)${change}</span>
+            </div>
+            ${
+              single
+                ? ''
+                : `<div class="line-amount">${money(
+                    line.amount
+                  )}</div>${remove}`
+            }
+          </div>
+        `;
+        }
+
+        const isNew = newCategories.includes(line.category);
+        return `
+        <div class="line ${single ? 'single' : ''}">
+          <div>
+            <select data-line-category="${index}" aria-label="Category">${categoryOptions(
+          line.category
+        )}</select>
+            ${
+              isNew
+                ? '<span class="tag new" style="margin:6px 0 0">New category</span>'
+                : ''
+            }
+          </div>
+          ${
+            single
+              ? ''
+              : `<input type="number" step="0.01" value="${Number(
+                  line.amount
+                ).toFixed(
+                  2
+                )}" data-line-amount="${index}" aria-label="Amount">${remove}`
+          }
+        </div>
+      `;
+      }
+
+      function pickHtml(t, line) {
+        const bankRef = '88213';
+        const candidates = t.candidates
+          .map((id, i) => {
+            const e = entry(id);
+            const isPicked = line.picked === id;
+            const meta = e.meta
+              .replace(/Nov \d+/, (m) => `<span class="diff">${m}</span>`)
+              .replace(/Ref (\d+)/, (m, ref) =>
+                ref === bankRef
+                  ? `<span class="diff">Ref ${ref} · in the bank description</span>`
+                  : `<span class="diff">Ref ${ref}</span>`
+              );
+            return `
+          <label class="candidate">
+            <input type="radio" name="match" value="${id}" ${
+              isPicked ? 'checked' : ''
+            } data-pick="${id}">
+            <span>
+              <span class="line-link-title">${e.title}${
+              i === 0 ? '<span class="tag good">Better fit</span>' : ''
+            }</span>
+              <span class="line-link-meta">${meta}</span>
+            </span>
+            <span class="line-amount">${money(e.amount)}</span>
+          </label>
+        `;
+          })
+          .join('');
+        return `
+        <div>
+          ${candidates}
+          <button class="btn-link small" type="button" data-action="neither">Neither, add as new</button>
+        </div>
+      `;
+      }
+
+      function linesSection(t) {
+        if (t.special === 'unreadable') {
+          return `
+          <div class="section">
+            <div class="note problem">
+              <strong>Aqqrue couldn't read this transaction.</strong><br>
+              What came through: <span class="num">${t.rawAmount}</span> · "${
+            t.description
+          }"
+            </div>
+            <div class="save-area">
+              <button class="btn-primary full" type="button" data-action="tell-us">Tell us what this is</button>
+              ${handleLink(t)}
+            </div>
+          </div>
+        `;
+        }
+
+        if (t.special === 'document' && t.documentState !== 'ready')
+          return documentSection(t);
+
+        const lines = t.lines
+          .map((line, index) => lineHtml(t, line, index))
+          .join('');
+        const picking = t.lines.some((line) => line.type === 'pick');
+        const many = t.lines.length > 1;
+        const difference = t.amount - sumLines(t);
+
+        let total = '';
+        if (many) {
+          total =
+            Math.abs(difference) < 0.005
+              ? `<div class="total good" id="lines-total"><span>✓ Adds up to ${money(
+                  t.amount
+                )}</span><span>${money(sumLines(t))}</span></div>`
+              : `<div class="total look" id="lines-total"><span>${money(
+                  Math.abs(difference)
+                )} ${difference > 0 ? 'short' : 'over'}</span><span>${money(
+                  sumLines(t)
+                )} of ${money(t.amount)}</span></div>`;
+        }
+
+        return `
+        <div class="section">
+          <p class="section-label">${linesLabel(t)}</p>
+          ${lines}
+          ${
+            picking
+              ? ''
+              : `
+            <div class="line-actions">
+              <button class="btn-link" type="button" data-action="split">Split transaction</button>
+              <button class="btn-link" type="button" data-action="link-entry">Link existing entry</button>
+            </div>`
+          }
+          <div id="link-chooser"></div>
+          ${total}
+        </div>
+      `;
+      }
+
+      function documentSection(t) {
+        if (t.documentState === 'missing') {
+          return `
+          <div class="section">
+            <div class="note look"><strong>Missing: Gusto payroll register, pay date Nov 15.</strong><br>Aqqrue needs it to split the payroll into wages, taxes, benefits and fees.</div>
+            <div class="save-area">
+              <button class="btn-primary full" type="button" data-action="ask-client">Ask client</button>
+              <p style="text-align:center; margin:12px 0 0"><button class="btn-link small" type="button" data-action="upload">Upload</button></p>
+              ${handleLink(t)}
+            </div>
+          </div>
+        `;
+        }
+        if (t.documentState === 'asked') {
+          return `
+          <div class="section">
+            <div class="note plain">Waiting on client to send the Gusto payroll register · asked just now</div>
+            <p style="margin:12px 0 0; display:flex; gap:16px" class="small">
+              <button class="btn-link" type="button" data-action="remind">Send reminder</button>
+              <button class="btn-link" type="button" data-action="upload">Upload</button>
+            </p>
+            ${handleLink(t)}
+          </div>
+        `;
+        }
+        if (t.documentState === 'received') {
+          return `
+          <div class="section">
+            <div class="note good"><strong>The client sent the payroll register.</strong></div>
+            <div class="attachment" style="margin-top:12px">📄 <span>gusto-payroll-nov15.pdf</span></div>
+            <div class="save-area">
+              <button class="btn-primary full" type="button" data-action="use-file">Use this file</button>
+              ${handleLink(t)}
+            </div>
+          </div>
+        `;
+        }
+        return `
+        <div class="section">
+          <div class="note plain"><span class="spinner"></span>&nbsp; Aqqrue is reading the payroll register…</div>
+        </div>
+      `;
+      }
+
+      function specialNotes(t) {
+        if (t.special === 'unusual') {
+          return `
+          <div class="note look">
+            <strong>Usually $3,000–4,000 · today ${money(t.amount)}</strong>
+            <ul>
+              <li>A big sales day, or two payouts combined</li>
+              <li>Shopify releasing money it held back</li>
+              <li>A Shopify Capital loan, which is money to pay back, not income</li>
+            </ul>
+            <div style="margin-top:6px">Check this payout in Shopify before filing it as Sales.</div>
+          </div>
+        `;
+        }
+        if (t.special === 'duplicate') {
+          return `<div class="note look"><strong>Possible duplicate.</strong> Delta Air for ${money(
+            t.amount
+          )} was entered by hand in QuickBooks on Nov 9. Adding this as new would count it twice.</div>`;
+        }
+        if (t.special === 'closed') {
+          return `
+          <div class="note look"><strong>Dated in a closed month.</strong> Books are locked through Oct 31.</div>
+          <div class="section">
+            <p class="section-label">Where to post it</p>
+            <label class="choice"><input type="radio" name="closed" value="next-month" ${
+              t.closedChoice === 'next-month' ? 'checked' : ''
+            } data-closed="next-month">
+              <span>Post on Nov 1 with a note that it's a late October charge <span class="tag good">Suggested</span></span></label>
+            <label class="choice"><input type="radio" name="closed" value="reopen" ${
+              t.closedChoice === 'reopen' ? 'checked' : ''
+            } data-closed="reopen">
+              <span>Reopen October and post it on Oct 28</span></label>
+          </div>
+        `;
+        }
+        if (t.special === 'question') {
+          return `
+          <div class="note plain">
+            <strong>Waiting on the client · asked 6 days ago</strong><br>
+            "${t.clientMessages[0].text}"
+            <div style="margin-top:8px" id="reminder-area">${
+              t.reminded
+                ? '<span class="muted">Reminder sent just now</span>'
+                : '<button class="btn-link" type="button" data-action="remind">Send reminder</button>'
+            }</div>
+          </div>
+        `;
+        }
+        if (t.special === 'reply') {
+          return `<div class="note good"><strong>Client replied:</strong> "${t.clientMessages[1].text}"</div>`;
+        }
+        return '';
+      }
+
+      function handleLink(t) {
+        if (t.queued || t.handling) return '';
+        return `<p style="text-align:center; margin:12px 0 0"><button class="btn-link small" type="button" data-action="handle-myself">I'll handle this in QuickBooks</button></p>`;
+      }
+
+      function changedNote(t) {
+        if (
+          !isChanged(t) ||
+          !t.suggested ||
+          t.suggested === '[]' ||
+          JSON.parse(t.suggested).some((l) => l.type === 'new' && !l.category)
+        )
+          return '';
+        const history =
+          t.id === 'comcast' ? `: ${t.why.replace(/\.$/, '')}` : '';
+        const warn =
+          t.id === 'comcast' || t.special === 'matches'
+            ? ''
+            : t.reason.startsWith('Filed under') ||
+              t.reason.startsWith('Same amount')
+            ? `<br>This vendor's history points to ${suggestedLabel(t)}.`
+            : '';
+        return `<div class="note look" style="margin:0 0 12px">Aqqrue suggested ${suggestionInWords(
+          t
+        )}${history} · <button class="btn-link small" type="button" data-action="reset">Reset</button>${warn}</div>`;
+      }
+
+      function renderPanel() {
+        const t = find(state.openId);
+        if (!t) return;
+
+        const amount = t.amount === null ? t.rawAmount : money(t.amount);
+        const proposalText =
+          t.special === 'unreadable'
+            ? ''
+            : `
+        <div class="proposal-box">
+          <p class="section-label">Aqqrue proposes</p>
+          <div>${suggestedProposal(t)}</div>
+          <div class="why">${t.why}</div>
+        </div>
+      `;
+
+        const locked = t.queued || t.handling;
+        const saveArea =
+          t.special === 'unreadable' ||
+          (t.special === 'document' && t.documentState !== 'ready')
+            ? ''
+            : `
+        <div class="save-area">
+          ${changedNote(t)}
+          <button class="btn-primary full" type="button" data-action="save" ${
+            isComplete(t) && !locked ? '' : 'disabled'
+          }>
+            ${
+              t.queued
+                ? 'Queued for sync'
+                : t.handling
+                ? 'Handling in QuickBooks'
+                : 'Save and queue for sync'
+            }
+          </button>
+          ${
+            t.queued
+              ? `<p style="text-align:center; margin:12px 0 0"><button class="btn-link small" type="button" data-unqueue="${t.id}">Remove from queue</button></p>`
+              : handleLink(t)
+          }
+        </div>
+      `;
+
+        document.getElementById('panel-scroll').innerHTML = `
+        <div class="panel-head">
+          <div>
+            <h2>${t.description}${
+          t.newVendor ? '<span class="tag new">New vendor</span>' : ''
+        }</h2>
+            <div class="small muted">${t.account} · ${t.date}</div>
+            <div class="panel-amount">${amount}</div>
+          </div>
+          <button class="close" type="button" data-action="close" aria-label="Close">×</button>
+        </div>
+        ${proposalText}
+        ${specialNotes(t)}
+        ${linesSection(t)}
+        ${saveArea}
+      `;
+
+        renderChat();
+      }
+
+      function renderChat() {
+        const t = find(state.openId);
+        const chat = document.getElementById('chat');
+        chat.classList.toggle('open', state.chatOpen);
+
+        document.querySelectorAll('[data-chat-tab]').forEach((tab) => {
+          tab.setAttribute(
+            'aria-selected',
+            tab.dataset.chatTab === state.chatTab
+          );
+        });
+        document
+          .getElementById('client-badge')
+          .classList.toggle('hidden', !t.unreadReply);
+
+        const messages =
+          state.chatTab === 'client' ? t.clientMessages : t.aqqrueMessages;
+        const empty =
+          state.chatTab === 'client'
+            ? '<p class="small muted" style="margin:0 0 8px">No messages with the client about this transaction yet.</p>'
+            : '<p class="small muted" style="margin:0 0 8px">Ask why Aqqrue proposed this, or tell it how to handle this vendor from now on.</p>';
+
+        document.getElementById('chat-body').innerHTML = messages.length
+          ? messages
+              .map(
+                (m) => `
+            <div class="message ${m.from === 'Client' ? 'from-client' : ''}">
+              <span class="who">${m.from}</span>${m.text}
+              ${
+                m.file
+                  ? `<div><span class="file">📄 ${m.file}</span></div>`
+                  : ''
+              }
+            </div>`
+              )
+              .join('')
+          : empty;
+
+        document.getElementById('chat-chips').innerHTML =
+          state.chatTab === 'aqqrue'
+            ? [
+                'Why this category?',
+                'Show past entries',
+                'Ask client about this',
+              ]
+                .map((c) => `<button class="chip" type="button">${c}</button>`)
+                .join('')
+            : '';
+
+        document.getElementById('chat-input').placeholder =
+          state.chatTab === 'client'
+            ? 'Email the client about this conversation'
+            : 'Ask Aqqrue about this transaction…';
+      }
+
+      function openPanel(id) {
+        const t = find(id);
+        const hasClientConversation =
+          t.group === 'waiting' && t.clientMessages.length > 0;
+        state.openId = id;
+        state.chatTab = hasClientConversation ? 'client' : 'aqqrue';
+        state.chatOpen = hasClientConversation;
+        if (hasClientConversation) t.unreadReply = false;
+        document.body.classList.add('panel-open');
+        renderRows();
+        renderPanel();
+        document.getElementById('panel-scroll').scrollTop = 0;
+      }
+
+      function closePanel() {
+        state.openId = null;
+        document.body.classList.remove('panel-open');
+        renderRows();
+      }
+
+      function queue(t) {
+        t.queued = true;
+        t.selected = false;
+      }
+
+      let toastTimer;
+      function showToast(text) {
+        const toast = document.getElementById('toast');
+        toast.textContent = text;
+        toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove('show'), 3200);
+      }
+
+      function startReadingDocument(t) {
+        t.documentState = 'reading';
+        renderAll();
+        setTimeout(() => {
+          t.documentState = 'ready';
+          t.lines = [
+            newLine('Wages', 14200.0),
+            newLine('Payroll taxes', 2650.0),
+            newLine('Benefits', 1450.0),
+            newLine('Payroll fees', 150.0),
+          ];
+          t.suggested = JSON.stringify(t.lines);
+          t.status = { kind: 'good', text: 'Ready' };
+          t.reason = 'Split using the payroll register';
+          renderAll();
+        }, 2000);
+      }
+
+      document.addEventListener('click', (event) => {
+        const tab = event.target.closest('[data-tab]');
+        if (tab) {
+          state.tab = tab.dataset.tab;
+          const open = find(state.openId);
+          if (open && !rowsIn(state.tab).includes(open)) closePanel();
+          renderTabs();
+          renderRows();
+          return;
+        }
+
+        const unqueue = event.target.closest('[data-unqueue]');
+        if (unqueue) {
+          const target = find(unqueue.dataset.unqueue);
+          target.queued = false;
+          renderAll();
+          showToast(
+            `Moved back to ${groups.find((g) => g.id === target.group).label}`
+          );
+          return;
+        }
+
+        if (event.target.matches('[data-select]')) return;
+        if (event.target.closest('.col-check')) return;
+
+        const row = event.target.closest('[data-open]');
+        if (row) {
+          openPanel(row.dataset.open);
+          return;
+        }
+
+        const chatTab = event.target.closest('[data-chat-tab]');
+        if (chatTab) {
+          const sameTab = state.chatTab === chatTab.dataset.chatTab;
+          state.chatTab = chatTab.dataset.chatTab;
+          state.chatOpen = !(sameTab && state.chatOpen);
+          if (state.chatTab === 'client')
+            find(state.openId).unreadReply = false;
+          renderChat();
+          return;
+        }
+
+        const button = event.target.closest('[data-action]');
+        if (!button) return;
+        const t = find(state.openId);
+
+        switch (button.dataset.action) {
+          case 'close':
+            closePanel();
+            break;
+
+          case 'save':
+            queue(t);
+            closePanel();
+            renderAll();
+            showToast(`${t.description} queued for sync`);
+            break;
+
+          case 'reset':
+            if (t.special === 'matches') {
+              t.lines = [linkLine(t.suggestedPick)];
+            } else {
+              t.lines = JSON.parse(t.suggested);
+            }
+            renderAll();
+            break;
+
+          case 'split': {
+            const remaining = Math.round((t.amount - sumLines(t)) * 100) / 100;
+            t.lines.push(newLine('', remaining));
+            renderAll();
+            break;
+          }
+
+          case 'link-entry':
+            document.getElementById('link-chooser').innerHTML = `
+            <div class="section">
+              <p class="section-label">Link an existing entry</p>
+              ${openEntries
+                .filter((e) => !t.lines.some((l) => l.entryId === e.id))
+                .map(
+                  (e) => `
+                <label class="candidate" data-add-link="${e.id}">
+                  <span>🔗</span>
+                  <span><span class="line-link-title">${
+                    e.title
+                  }</span><span class="line-link-meta">${e.meta}</span></span>
+                  <span class="line-amount">${money(e.amount)}</span>
+                </label>`
+                )
+                .join('')}
+            </div>
+          `;
+            break;
+
+          case 'change-match':
+            t.lines = [{ type: 'pick', picked: t.lines[0].entryId }];
+            renderAll();
+            break;
+
+          case 'neither':
+            t.lines = [newLine('', t.amount)];
+            renderAll();
+            break;
+
+          case 'ask-client':
+            t.documentState = 'asked';
+            t.status = { kind: 'look', text: 'Waiting on client' };
+            t.reason = 'Asked the client for the payroll register';
+            t.clientMessages.push({
+              from: 'You',
+              text: 'Could you send the Gusto payroll register for the Nov 15 pay date?',
+            });
+            renderAll();
+            setTimeout(() => {
+              if (t.documentState !== 'asked') return;
+              t.documentState = 'received';
+              t.status = { kind: 'good', text: 'Reply received' };
+              t.reason = 'Client sent the payroll register';
+              t.unreadReply = true;
+              t.clientMessages.push({
+                from: 'Client',
+                text: 'Here you go.',
+                file: 'gusto-payroll-nov15.pdf',
+              });
+              showToast('Client sent gusto-payroll-nov15.pdf');
+              renderAll();
+            }, 5000);
+            break;
+
+          case 'remind':
+            t.reminded = true;
+            if (t.special === 'document') {
+              showToast('Reminder sent to the client');
+            } else {
+              t.status = { kind: 'look', text: 'Reminder sent' };
+              t.clientMessages.push({
+                from: 'You',
+                text: 'Just a reminder about the question above.',
+              });
+            }
+            renderAll();
+            break;
+
+          case 'upload':
+            document.getElementById('file-input').click();
+            break;
+
+          case 'use-file':
+            t.unreadReply = false;
+            startReadingDocument(t);
+            break;
+
+          case 'tell-us':
+            state.chatTab = 'aqqrue';
+            state.chatOpen = true;
+            renderChat();
+            document.getElementById('chat-input').placeholder =
+              'Describe this transaction, e.g. "office rent paid in India"…';
+            document.getElementById('chat-input').focus();
+            break;
+
+          case 'handle-myself':
+            t.handling = true;
+            closePanel();
+            renderAll();
+            showToast('Marked as handling in QuickBooks');
+            break;
+        }
+      });
+
+      document.addEventListener('click', (event) => {
+        const add = event.target.closest('[data-add-link]');
+        if (!add) return;
+        const t = find(state.openId);
+        t.lines.push(linkLine(add.dataset.addLink));
+        renderAll();
+      });
+
+      document.addEventListener('change', (event) => {
+        const t = find(state.openId);
+
+        if (event.target.matches('[data-select]')) {
+          find(event.target.dataset.select).selected = event.target.checked;
+          renderRows();
+          return;
+        }
+
+        if (event.target.id === 'select-all') {
+          transactions
+            .filter((x) => x.group === 'ready' && !x.queued)
+            .forEach((x) => {
+              x.selected = event.target.checked;
+            });
+          renderRows();
+          return;
+        }
+
+        if (event.target.id === 'file-input') {
+          if (t && event.target.files.length) startReadingDocument(t);
+          event.target.value = '';
+          return;
+        }
+
+        if (!t) return;
+
+        if (t.queued && event.target.closest('#panel')) {
+          t.queued = false;
+          showToast(
+            `Edited, so it's no longer queued · back in ${
+              groups.find((g) => g.id === t.group).label
+            }`
+          );
+        }
+
+        if (event.target.matches('[data-line-category]')) {
+          t.lines[Number(event.target.dataset.lineCategory)].category =
+            event.target.value;
+          renderAll();
+        }
+
+        if (event.target.matches('[data-line-amount]')) {
+          t.lines[Number(event.target.dataset.lineAmount)].amount =
+            Number(event.target.value) || 0;
+          renderAll();
+        }
+
+        if (event.target.matches('[data-pick]')) {
+          t.lines = [linkLine(event.target.dataset.pick)];
+          renderAll();
+        }
+
+        if (event.target.matches('[data-closed]')) {
+          t.closedChoice = event.target.dataset.closed;
+          renderPanel();
+        }
+      });
+
+      document.addEventListener('click', (event) => {
+        const remove = event.target.closest('[data-remove-line]');
+        if (!remove) return;
+        const t = find(state.openId);
+        if (t.lines.length > 1)
+          t.lines.splice(Number(remove.dataset.removeLine), 1);
+        renderAll();
+      });
+
+      document
+        .getElementById('queue-selected')
+        .addEventListener('click', () => {
+          const selected = transactions.filter((t) => t.selected && !t.queued);
+          selected.forEach(queue);
+          renderAll();
+          showToast(`${selected.length} transactions queued for sync`);
+        });
+
+      const chatInput = document.getElementById('chat-input');
+
+      function sendChatMessage() {
+        if (!chatInput.value.trim()) return;
+        const t = find(state.openId);
+        const text = chatInput.value.trim();
+        if (state.chatTab === 'client') {
+          t.clientMessages.push({ from: 'You', text });
+        } else {
+          t.aqqrueMessages.push({ from: 'You', text });
+          t.aqqrueMessages.push({
+            from: 'Aqqrue',
+            text: 'Got it. In the full product, Aqqrue would answer here and suggest changes for you to confirm.',
+          });
+        }
+        chatInput.value = '';
+        renderChat();
+        const body = document.getElementById('chat-body');
+        body.scrollTop = body.scrollHeight;
+      }
+
+      chatInput.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') sendChatMessage();
+      });
+      document
+        .getElementById('chat-send')
+        .addEventListener('click', sendChatMessage);
+
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && state.openId) closePanel();
+      });
+
+      setTimeout(() => {
+        fetchedLater.forEach((t) => {
+          prepare(t);
+          transactions.splice(6, 0, t);
+        });
+        state.visaFetched = true;
+        renderAll();
+        showToast('2 Visa transactions fetched · added to Ready to approve');
+      }, 6000);
+
+      renderAll();
+      function buildLights() {
+        const count = Math.ceil(window.innerWidth / 28);
+        document.getElementById('lights').innerHTML = Array.from(
+          { length: count },
+          () => '<span></span>'
+        ).join('');
+      }
+
+      function buildSnow() {
+        const flakes = ['❄', '❅', '❆', '•'];
+        document.getElementById('snow').innerHTML = Array.from(
+          { length: 40 },
+          (_, i) => {
+            const left = (i * 53) % 100;
+            const size = 8 + ((i * 7) % 12);
+            const duration = 8 + ((i * 3) % 10);
+            const delay = -((i * 1.7) % 16);
+            const opacity = 0.35 + (i % 5) * 0.12;
+            return `<span style="left:${left}%; font-size:${size}px; opacity:${opacity}; animation-duration:${duration}s; animation-delay:${delay}s">${
+              flakes[i % flakes.length]
+            }</span>`;
+          }
+        ).join('');
+      }
+
+      function applyTheme(next) {
+        document.body.dataset.theme = next;
+        document.querySelectorAll('[data-theme-choice]').forEach((button) => {
+          button.setAttribute(
+            'aria-pressed',
+            button.dataset.themeChoice === next
+          );
+        });
+        if (next === 'christmas') {
+          buildLights();
+          buildSnow();
+        }
+      }
+
+      document.querySelectorAll('[data-theme-choice]').forEach((button) => {
+        button.addEventListener('click', () =>
+          applyTheme(button.dataset.themeChoice)
+        );
+      });
+
+      window.addEventListener('resize', () => {
+        if (document.body.dataset.theme === 'christmas') buildLights();
+      });
+
+      let savedTheme = 'default';
+      applyTheme(savedTheme);
+    </script>
+  </body>
+</html>
